@@ -58,7 +58,8 @@ body.drive-mode .wordmark-mark { border: 0; border-radius: 50%; background: #f0b
 body.drive-mode .view-switch { border-color: rgba(255,255,255,.2); border-radius: 999px; background: rgba(16, 20, 25, .48); backdrop-filter: blur(12px); }
 body.drive-mode .view-switch:hover { border-color: var(--lime); background: rgba(16, 20, 25, .72); }
 
-.drive-view { position: relative; height: 100svh; min-height: 620px; overflow: hidden; background: #b9ad99; isolation: isolate; }
+.drive-view { position: relative; height: 100svh; min-height: 620px; overflow: hidden; background: #b9ad99; isolation: isolate; outline: none; }
+.drive-view:focus-visible { outline: 2px solid var(--lime); outline-offset: -5px; }
 #worldCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(18, 27, 34, .24), transparent 53%), linear-gradient(0deg, rgba(18, 27, 34, .28), transparent 30%, rgba(18, 27, 34, .08)); }
 .scene-toolbar { position: absolute; z-index: 8; top: 91px; right: clamp(24px, 5vw, 76px); display: flex; align-items: center; gap: 8px; }
@@ -106,6 +107,20 @@ body.drive-mode .view-switch:hover { border-color: var(--lime); background: rgba
 .checkpoint-nav-copy small { color: #a9b5a5; font: 8px var(--mono); letter-spacing: .08em; }
 .checkpoint-progress-track { height: 2px; margin-top: 10px; overflow: hidden; background: rgba(238,240,226,.13); }
 .checkpoint-progress-track span { display: block; width: 0; height: 100%; background: var(--lime); transition: width .25s ease; }
+.quick-jump { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0; margin-top: 9px; border: 0; background: transparent; color: #e8bc78; font: 8px var(--mono); cursor: pointer; pointer-events: auto; }
+.quick-jump:hover { color: #fff0cf; }
+.quick-jump span { font-size: 13px; }
+.route-minimap { position: absolute; z-index: 5; top: 27%; left: clamp(24px, 5vw, 76px); display: grid; width: 178px; padding: 10px 12px 8px; border: 1px solid rgba(245,248,235,.16); border-radius: 13px; background: rgba(14,21,23,.78); box-shadow: 0 12px 32px rgba(8,15,17,.2); backdrop-filter: blur(14px); }
+.route-minimap-title { color: #e9c184; font: 7px var(--mono); letter-spacing: .12em; }
+.route-minimap svg { width: 100%; height: auto; margin: 4px 0 1px; overflow: visible; }
+.mini-road { fill: none; stroke: rgba(227,220,199,.3); stroke-linecap: round; stroke-width: 13; }
+.mini-road-edge { fill: none; stroke: rgba(247,195,104,.82); stroke-dasharray: 1 4; stroke-linecap: round; stroke-width: 1; }
+.mini-stop { fill: #e8bc78; stroke: #1d2729; stroke-width: 1.3; }
+.mini-car { fill: #e8f3d9; stroke: #37504a; stroke-width: 1.6; }
+.route-minimap-legend { display: flex; align-items: center; gap: 5px; color: #aab5ac; font: 7px var(--mono); }
+.route-minimap-legend i { width: 6px; height: 6px; border-radius: 50%; background: #e8f3d9; }
+.route-minimap-legend b { color: #707e76; font-weight: 400; }
+.route-minimap-legend .mini-stop-key { background: #e8bc78; }
 .world-label { position: absolute; z-index: -1; color: rgba(248, 252, 238, .78); font: 9px var(--mono); letter-spacing: .12em; text-shadow: 0 1px 8px rgba(12, 22, 14, .6); pointer-events: none; }
 .world-label-education { top: 24%; left: 51%; }
 .world-label-projects { top: 54%; left: 17%; }
@@ -133,7 +148,7 @@ body.drive-mode .view-switch:hover { border-color: var(--lime); background: rgba
 .drive-mode .welcome-actions { margin-top: 18px; }
 .drive-mode .welcome-foot { margin-top: 18px; padding-top: 13px; }
 .drive-view.is-driving .welcome-card { display: none; }
-.drive-view.hud-hidden .map-topline, .drive-view.hud-hidden .checkpoint-nav, .drive-view.hud-hidden .map-legend:not([hidden]), .drive-view.hud-hidden .welcome-card, .drive-view.hud-hidden .drive-hud, .drive-view.hud-hidden .drive-help, .drive-view.hud-hidden .sticker-shelf, .drive-view.hud-hidden .interaction-prompt, .drive-view.hud-hidden .map-credit { visibility: hidden; opacity: 0; pointer-events: none; }
+.drive-view.hud-hidden .map-topline, .drive-view.hud-hidden .checkpoint-nav, .drive-view.hud-hidden .route-minimap, .drive-view.hud-hidden .map-legend:not([hidden]), .drive-view.hud-hidden .welcome-card, .drive-view.hud-hidden .drive-hud, .drive-view.hud-hidden .drive-help, .drive-view.hud-hidden .sticker-shelf, .drive-view.hud-hidden .interaction-prompt, .drive-view.hud-hidden .map-credit { visibility: hidden; opacity: 0; pointer-events: none; }
 .welcome-card::before { position: absolute; top: 28px; left: -1px; width: 2px; height: 72px; background: linear-gradient(transparent, var(--lime), transparent); box-shadow: 0 0 18px rgba(232, 188, 120, .25); content: ""; }
 @keyframes card-in { from { opacity: 0; transform: translate(-12px, calc(-42% + 8px)); } to { opacity: 1; transform: translate(0, -42%); } }
 .eyebrow { display: flex; align-items: center; gap: 10px; color: #b6c1b0; font: 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
@@ -141,7 +156,7 @@ body.drive-mode .view-switch:hover { border-color: var(--lime); background: rgba
 .welcome-card h1 { margin: 24px 0 15px; font: 600 clamp(45px, 5.8vw, 72px)/.99 var(--display); letter-spacing: -.075em; }
 .welcome-card h1 em, .contact-section h2 em { color: var(--lime); font-style: normal; }
 .welcome-copy { max-width: 350px; margin: 0; color: #b4beb1; font-size: 14px; line-height: 1.7; }
-.welcome-actions { display: flex; align-items: center; gap: 23px; margin-top: 29px; }
+.welcome-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-top: 29px; }
 .button { min-height: 45px; border: 0; cursor: pointer; }
 .button-primary { display: inline-flex; align-items: center; gap: 12px; padding: 0 19px; background: var(--lime); color: #142014; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .03em; transition: background .2s, transform .2s, box-shadow .2s; }
 .button-primary:hover { background: #f2cf98; box-shadow: 0 8px 26px rgba(232, 188, 120, .2); transform: translateY(-2px); }
@@ -313,6 +328,28 @@ body.drive-mode .view-switch:hover { border-color: var(--lime); background: rgba
 .dialog-project-link { padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: 600 13px var(--display); cursor: pointer; }
 .dialog-project-link:hover { color: var(--lime); }
 .dialog-project-entry .dialog-subtitle { margin: 5px 0 0; font-size: 10px; }
+.project-story { display: grid; gap: 8px; margin: 20px 0 0; }
+.project-story section { padding: 12px 14px; border: 1px solid rgba(238,242,229,.1); border-radius: 11px; background: rgba(255,255,255,.025); }
+.project-story h3 { margin: 0 0 6px; color: #e8bc78; font-size: 8px; }
+.project-story p { margin: 0; }
+.txflood-demo { padding: 15px; margin-top: 20px; border: 1px solid rgba(139,216,226,.25); border-radius: 13px; background: linear-gradient(145deg, rgba(33,74,75,.22), rgba(255,255,255,.02)); }
+.txflood-demo h3 { margin: 0 0 7px; color: #b4e6e5; }
+.txflood-demo > p { margin: 0; font-size: 10px; }
+.scenario-controls { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.scenario-controls button { min-height: 34px; padding: 0 10px; border: 1px solid rgba(180,230,229,.2); border-radius: 8px; background: rgba(10,25,29,.42); color: #d7e4df; font: 8px var(--mono); cursor: pointer; }
+.scenario-controls button[aria-pressed="true"] { border-color: #8bd8e2; background: rgba(139,216,226,.14); color: #e6ffff; }
+.gauge-demo { display: grid; grid-template-columns: 1fr 54px; align-items: end; gap: 12px; min-height: 100px; margin-top: 13px; }
+.gauge-map { position: relative; height: 78px; overflow: hidden; border: 1px solid rgba(180,230,229,.18); border-radius: 9px; background: linear-gradient(165deg, #766b57 0 38%, #42584f 39% 57%, #476d70 58% 100%); }
+.gauge-map::before, .gauge-map::after { position: absolute; content: ""; pointer-events: none; }
+.gauge-map::before { inset: 36% 0 auto; height: 2px; background: rgba(236,212,159,.8); }
+.gauge-map::after { inset: 0; background: linear-gradient(110deg, transparent 40%, rgba(244,213,167,.18), transparent 70%); }
+.gauge-map-label { position: absolute; top: 6px; left: 7px; z-index: 1; color: #f0dfb8; font: 7px var(--mono); letter-spacing: .06em; }
+.gauge-wet-area { position: absolute; inset: var(--water-level) 0 0; background: linear-gradient(180deg, rgba(87,180,185,.88), rgba(38,106,120,.95)); transition: inset .35s ease; }
+.gauge-stick { position: absolute; z-index: 2; right: 14px; bottom: 8px; width: 5px; height: 59px; border: 1px solid rgba(247,241,218,.88); background: repeating-linear-gradient(to bottom, #f8f2d8 0 4px, #b85c4c 4px 8px); }
+.gauge-marker { position: absolute; z-index: 3; right: 7px; top: calc(var(--water-level) + 1px); width: 18px; height: 2px; background: #fff0b8; box-shadow: 0 0 9px rgba(255,226,149,.75); transition: top .35s ease; }
+.gauge-reading { display: grid; align-content: end; gap: 6px; color: #9eb4b0; font: 7px var(--mono); text-align: center; }
+.gauge-reading strong { color: #dbf4eb; font: 600 15px var(--display); }
+.gauge-reading span { line-height: 1.4; }
 .control-row { display: flex; gap: 20px; padding: 11px 13px; margin: 7px 0; border: 1px solid rgba(238,242,229,.09); border-radius: 10px; background: rgba(255,255,255,.025); }
 .control-row strong { flex: 0 0 130px; color: #e8bc78; font: 8px var(--mono); }
 .control-row span { color: #b2bdbb; font-size: 11px; }
@@ -353,12 +390,13 @@ body.drive-mode .view-switch:hover { border-color: var(--lime); background: rgba
   .map-status, .map-coordinates { font-size: 8px; }
   .map-coordinates { display: none; }
   .checkpoint-nav { top: 211px; right: 50%; width: min(300px, calc(100% - 30px)); transform: translateX(50%); }
+  .route-minimap { top: 320px; left: 14px; width: 146px; padding: 8px 9px 6px; }
   .welcome-card { top: 49%; left: 50%; width: min(440px, calc(100% - 36px)); transform: translate(-50%, -50%); padding: 27px 25px 22px; }
   @keyframes card-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); } to { opacity: 1; transform: translate(-50%, -50%); } }
   .welcome-card h1 { margin-top: 19px; font-size: clamp(49px, 14vw, 68px); }
   .welcome-copy { max-width: 300px; font-size: 12px; }
-  .welcome-actions { gap: 16px; margin-top: 22px; }
-  .button-primary { padding: 0 13px; font-size: 9px; }
+  .welcome-actions { gap: 13px; margin-top: 22px; }
+  .button-primary { padding: 0 13px; font-size: 8px; }
   .button-text { font-size: 10px; }
   .welcome-foot { margin-top: 22px; font-size: 8px; }
   .welcome-drive-keyboard { display: none; }

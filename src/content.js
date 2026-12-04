@@ -130,6 +130,11 @@ export const projects = [
     link: repo("Ecoli-Concentration-Austin-Data-Science-CAPSTONE"),
     featured: true,
     note: "The reviewed weather-enriched file contains 3,832 observations. Larger resume-reported scales and outcomes are unresolved and are not presented here.",
+    story: {
+      problem: "Austin watershed analysis needed a consistent way to bring water-quality and weather observations into one workflow.",
+      built: "Combined the reviewed weather-enriched data with classification and geospatial analysis in a capstone workflow.",
+      evidence: "The reviewed file contains 3,832 observations. Larger reported scales and outcomes remain unresolved.",
+    },
   },
   {
     id: "roboticsops",
@@ -141,6 +146,12 @@ export const projects = [
     link: repo("RoboticsOps"),
     featured: true,
     note: "Robot states and task metrics are mock/static; integration and runnability claims need verification. This is not presented as a deployed robotics system.",
+    highlightOrder: 2,
+    story: {
+      problem: "Warehouse task orchestration needs a clear way to coordinate work and inspect robot states.",
+      built: "Created a prototype with Claude tool-use logic, FastAPI endpoints, and a Streamlit view of task workflows.",
+      evidence: "The visible robot states and task metrics are mock/static. Deployment, integration, and runnability are unverified.",
+    },
   },
   {
     id: "scorecastml",
@@ -152,6 +163,12 @@ export const projects = [
     link: repo("scorecastml"),
     featured: true,
     note: "No reproduced accuracy or live-data benchmark is recorded. Repository packaging requires verification.",
+    highlightOrder: 3,
+    story: {
+      problem: "Explore whether lagged team statistics can help estimate NBA game outcomes.",
+      built: "Implemented logistic-regression and gradient-boosting experiments with season-based evaluation.",
+      evidence: "No accuracy result or live-data benchmark has been reproduced; repository packaging still needs verification.",
+    },
   },
   {
     id: "tx-flood",
@@ -163,6 +180,16 @@ export const projects = [
     link: repo("tx-flood"),
     featured: true,
     note: "Historical anomaly baselines are synthetic; validated warning performance is not recorded.",
+    highlightOrder: 1,
+    story: {
+      problem: "Monitoring six Austin-area streams calls for a compact view of gauge and weather signals.",
+      built: "Prototyped USGS and NWS API clients, composite risk scoring, and anomaly detection.",
+      evidence: "Historical anomaly baselines are synthetic. Operational performance and warning quality are unverified.",
+    },
+    demoScenarios: [
+      { id: "lower", label: "Illustrative lower water", level: 0.32, detail: "Schematic level only · not a live reading" },
+      { id: "higher", label: "Illustrative higher water", level: 0.76, detail: "Schematic level only · not a live reading" },
+    ],
   },
   {
     id: "chessmind",
@@ -332,10 +359,10 @@ export const exhibits = [
   { id: "fifa", type: "experience", contentId: "fifa", roadId: "experience", title: "FIFA World Cup 26", kicker: "OPERATIONS & ANALYTICS", mark: "26", visual: "world-cup-trophy", x: 1220, y: 510, side: -1, color: "#e2c774" },
   { id: "foodscope", type: "experience", contentId: "foodscope", roadId: "experience", title: "FoodScope AI", kicker: "DATA & MARKETING", mark: "FS", visual: "foodscope", x: 1355, y: 510, side: 1, color: "#e8a480" },
   { id: "axiom", type: "experience", contentId: "axiom", roadId: "experience", title: "Axiom Finance", kicker: "DATA ENGINEERING", mark: "A", visual: "finance", x: 1490, y: 510, side: -1, color: "#8bb8e7" },
-  { id: "ecoli-capstone", type: "project", contentId: "ecoli-capstone", roadId: "projects", title: "Austin E. coli Capstone", kicker: "WATERSHED DATA SCIENCE", mark: "H₂O", visual: "water", x: 650, y: 510, side: -1, color: "#8bd8e2" },
+  { id: "ecoli-capstone", type: "project", contentId: "ecoli-capstone", roadId: "projects", title: "Austin E. coli Capstone", kicker: "WATERSHED DATA SCIENCE", mark: "H₂O", visual: "water", x: 245, y: 510, side: -1, color: "#8bd8e2" },
   { id: "roboticsops", type: "project", contentId: "roboticsops", roadId: "projects", title: "RoboticsOps", kicker: "WAREHOUSE PROTOTYPE", mark: "R", visual: "robot", x: 515, y: 510, side: 1, color: "#d4a5f5" },
   { id: "scorecastml", type: "project", contentId: "scorecastml", roadId: "projects", title: "ScorecastML", kicker: "NBA PREDICTION", mark: "S", visual: "basketball", x: 380, y: 510, side: -1, color: "#edb478" },
-  { id: "tx-flood", type: "project", contentId: "tx-flood", roadId: "projects", title: "TxFlood", kicker: "AUSTIN WATERSHEDS", mark: "TX", visual: "flood", x: 245, y: 510, side: 1, color: "#8bd8e2" },
+  { id: "tx-flood", type: "project", contentId: "tx-flood", roadId: "projects", title: "TxFlood", kicker: "AUSTIN WATERSHEDS", mark: "TX", visual: "flood", x: 650, y: 510, side: 1, color: "#8bd8e2" },
 ];
 
 export const skillGroups = [

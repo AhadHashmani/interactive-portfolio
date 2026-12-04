@@ -8,6 +8,7 @@
 - [ ] Verify project ownership, individual contributions, dates, and public descriptions before removing their review labels.
 - [ ] Confirm Maxel Lab's official name, role, affiliation, and individual research contributions.
 - [ ] Reconcile the E. coli dataset scale and any exposure or model-performance claims against original evidence.
+- [ ] Keep the TxFlood exhibit's lower/higher water scenarios labeled illustrative; they are not live readings or validated action thresholds.
 - [ ] Confirm RoboticsOps dates, runnable packaging, integration scope, and which data are mock/static.
 - [ ] Verify repository layouts, tests, and any results before presenting them as working demos or measured outcomes.
 - [ ] Confirm the TXIMSA organizer title and Camp Mosaic year.

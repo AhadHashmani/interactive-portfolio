@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+  <title id="title">Ahad Hashmani — Portfolio Drive</title>
+  <desc id="description">A dark coupe approaches a miniature Austin skyline at golden hour.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#657d86"/>
+      <stop offset=".58" stop-color="#d7a977"/>
+      <stop offset="1" stop-color="#f0c48e"/>
+    </linearGradient>
+    <linearGradient id="road" x2="0" y2="1">
+      <stop stop-color="#42494b"/>
+      <stop offset="1" stop-color="#1b2227"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#647f8b"/>
+      <stop offset="1" stop-color="#15222a"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#fff0bd" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#ffd395" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <circle cx="900" cy="210" r="220" fill="url(#sun)"/>
+  <circle cx="900" cy="210" r="39" fill="#ffe5ae" opacity=".8"/>
+  <path d="M0 360h1200v270H0z" fill="#7f826f"/>
+  <path d="M0 329h1200v79H0z" fill="#b99470" opacity=".55"/>
+  <g fill="#555e5d">
+    <path d="M0 343v-54h55v54zm65 0v-84h44v84zm52 0v-69h67v69zm76 0v-104h51v104zm61 0v-78h74v78zm83 0v-120h49v120zm60 0v-74h72v74zm83 0v-99h56v99zm69 0v-66h71v66zm79 0v-128h56v128zm65 0v-89h69v89zm79 0v-75h56v75zm65 0v-105h71v105zm80 0v-70h62v70z"/>
+  </g>
+  <g fill="#f3d9ae" opacity=".62">
+    <path d="M77 276h5v9h-5zm14 0h5v9h-5zm109 23h5v8h-5zm15 0h5v8h-5zm199-34h5v9h-5zm14 0h5v9h-5zm144 31h5v8h-5zm18 0h5v8h-5zm128-37h5v9h-5zm17 0h5v9h-5zm155 16h5v8h-5zm17 0h5v8h-5z"/>
+  </g>
+  <path d="M0 385h1200" stroke="#f4d5a5" stroke-width="3" opacity=".65"/>
+  <path d="M378 630 548 361h105L846 630z" fill="url(#road)"/>
+  <path d="m584 630 26-269h11l-2 269zm44 0-5-269h10l24 269z" fill="#e9b65e"/>
+  <path d="M550 394h102" stroke="#f1e5d0" stroke-width="4" opacity=".75"/>
+  <path d="M0 523h486m225 0h489" stroke="#f4d5a5" stroke-width="4" opacity=".27"/>
+  <g stroke="#ffd98c" stroke-width="5" opacity=".82">
+    <path d="M478 365v44m-27-29 27-26m271 11v44m27-29-27-26"/>
+  </g>
+  <g fill="#e5c27e">
+    <circle cx="451" cy="336" r="7"/><circle cx="778" cy="336" r="7"/>
+  </g>
+  <g transform="translate(600 485)">
+    <ellipse cy="73" rx="112" ry="28" fill="#10171c" opacity=".52"/>
+    <path d="m-88 30 15-75q5-22 25-32l27-13h34l27 13q20 10 25 32l15 75-14 40h-21l-8-22h-122l-8 22h-21z" fill="#313b42" stroke="#aab4b6" stroke-width="4"/>
+    <path d="m-47-70 26-18h42l26 18 12 41H-59z" fill="url(#glass)" stroke="#d4dfd9" stroke-width="3"/>
+    <path d="M-73 1q73 20 146 0l8 34q-81 17-162 0z" fill="#59646b" stroke="#c6d0ce" stroke-width="3"/>
+    <path d="M-76 41h30m92 0h30" stroke="#ec7868" stroke-width="9" stroke-linecap="round"/>
+    <path d="M-52 10v24m104-24v24" stroke="#eebc69" stroke-width="5"/>
+    <rect x="-18" y="46" width="36" height="12" rx="2" fill="#d9cfb8"/>
+    <text x="0" y="55" fill="#222b30" font-family="monospace" font-size="8" text-anchor="middle" font-weight="700">AH 26</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="62" y="82" fill="#f3d99e" font-size="17" font-weight="700" letter-spacing="5">AHAD HASHMANI</text>
+    <text x="60" y="156" fill="#fff5df" font-size="54" font-weight="700" letter-spacing="-2">A portfolio you can drive.</text>
+    <text x="64" y="197" fill="#e2e4d7" font-size="18">Three Austin project stops · Work worth slowing down for</text>
+    <text x="62" y="581" fill="#d9dfd4" font-family="monospace" font-size="12" letter-spacing="3">TXFLOOD  /  ROBOTICSOPS  /  SCORECASTML</text>
+  </g>
+  <path d="M0 614h1200" stroke="#e8bc78" stroke-width="3" opacity=".8"/>
+</svg>

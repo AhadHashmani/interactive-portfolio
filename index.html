@@ -8,6 +8,15 @@
       content="Explore Ahad Hashmani's work in data science, analytics, and engineering."
     />
     <meta name="theme-color" content="#111813" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Ahad Hashmani — Portfolio Drive" />
+    <meta property="og:description" content="Three Austin project stops, one original portfolio drive. Browse the work without driving." />
+    <meta property="og:image" content="./social-preview.svg" />
+    <meta property="og:image:type" content="image/svg+xml" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="./social-preview.svg" />
     <title>Ahad Hashmani — Portfolio Drive</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -41,7 +50,7 @@
     </header>
 
     <main>
-      <section class="drive-view" id="driveView" data-atmosphere="golden-hour" data-camera="chase" aria-label="Interactive portfolio map">
+      <section class="drive-view" id="driveView" data-atmosphere="golden-hour" data-camera="chase" aria-label="Interactive portfolio map" tabindex="0">
         <canvas id="worldCanvas" aria-hidden="true"></canvas>
         <canvas id="atmosphereCanvas" class="atmosphere-canvas" aria-hidden="true"></canvas>
         <div class="map-vignette" aria-hidden="true"></div>
@@ -63,6 +72,7 @@
           <div class="scene-utility-controls">
             <button class="scene-utility-button" id="sceneMapToggle" type="button" aria-controls="mapLegend" aria-expanded="true" title="Show or hide destinations"><span aria-hidden="true">⌖</span><span>MAP</span></button>
             <button class="scene-utility-button" id="sceneHudToggle" type="button" aria-pressed="true" title="Hide interface"><span aria-hidden="true">◉</span><span>HIDE UI</span></button>
+            <button class="scene-utility-button" id="engineAudioToggle" type="button" aria-pressed="false" title="Enable optional engine audio"><span aria-hidden="true">♫</span><span>AUDIO OFF</span></button>
           </div>
         </div>
 
@@ -74,7 +84,7 @@
           <div class="map-coordinates" aria-hidden="true">AUSTIN, TX <span>·</span> 30°16' N</div>
         </div>
 
-        <aside class="checkpoint-nav" id="checkpointNav" hidden aria-label="Career checkpoint navigation">
+        <aside class="checkpoint-nav" id="checkpointNav" hidden aria-label="Route guidance">
           <div class="checkpoint-nav-topline">
             <span id="checkpointProgress">01 / 05 CHECKPOINTS</span>
             <span id="checkpointDistance">— m</span>
@@ -89,6 +99,20 @@
           <div class="checkpoint-progress-track" aria-hidden="true">
             <span id="checkpointProgressFill"></span>
           </div>
+          <button class="quick-jump" id="quickJump" type="button" hidden>Jump to next exhibit <span aria-hidden="true">↗</span></button>
+        </aside>
+
+        <aside class="route-minimap" id="routeMiniMap" hidden aria-label="Small route map">
+          <span class="route-minimap-title">HIGHLIGHTS ROUTE</span>
+          <svg viewBox="0 0 120 78" role="img" aria-label="Austin roads and the next three project stops">
+            <path class="mini-road" d="M8 34H112M53 7V71M53 47H112" />
+            <path class="mini-road-edge" d="M8 30H112M8 38H112M49 7V71M57 7V71M53 43H112M53 51H112" />
+            <circle class="mini-stop" id="miniStopTxFlood" cx="46" cy="37" r="3" />
+            <circle class="mini-stop" id="miniStopRobotics" cx="38" cy="37" r="3" />
+            <circle class="mini-stop" id="miniStopScorecast" cx="30" cy="37" r="3" />
+            <circle class="mini-car" id="miniMapCar" cx="53" cy="34" r="3.5" />
+          </svg>
+          <span class="route-minimap-legend"><i></i> your car <b>·</b> <i class="mini-stop-key"></i> exhibit</span>
         </aside>
 
         <aside class="map-legend" id="mapLegend" aria-label="Map districts">
@@ -105,14 +129,17 @@
           <div class="eyebrow"><span class="eyebrow-line"></span> DATA SCIENCE · ANALYTICS · ENGINEERING</div>
           <h1 id="welcomeTitle">A portfolio<br />you can <em>drive.</em></h1>
           <p class="welcome-copy">
-            Explore five career stops. Hold Shift to boost, or Space + steer to drift.
+            Three Austin project exhibits. Take the short route, explore freely, or browse the work.
           </p>
           <div class="welcome-actions">
-            <button class="button button-primary" id="startDriving" type="button">
-              <span aria-hidden="true">▶</span> Start guided route
+            <button class="button button-primary" id="startHighlights" type="button">
+              <span aria-hidden="true">▶</span> Drive the highlights
+            </button>
+            <button class="button button-text" id="freeDrive" type="button">
+              Free drive
             </button>
             <button class="button button-text" id="welcomePortfolio" type="button">
-              Browse portfolio <span aria-hidden="true">↗</span>
+              View portfolio <span aria-hidden="true">↗</span>
             </button>
           </div>
           <div class="welcome-foot">

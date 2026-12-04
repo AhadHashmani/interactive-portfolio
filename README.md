@@ -1,8 +1,8 @@
 # Portfolio Drive
 
-A responsive, resume-backed portfolio for Ahad Hashmani with an optional behind-the-car driving view and a conventional HTML portfolio. The expanded illustrated map has five named, color-accented routes, additional buildings, a central fountain, and an original NRG Stadium landmark for the FIFA World Cup destination. Follow the on-screen navigation through Experience, Education, Projects, Skills, and Contact checkpoints; each checkpoint opens its matching career area and awards a collectible car sticker. The Experience Highway has an illustrated billboard for every role, including a custom World Cup trophy scene at FIFA; nearby role exhibits award additional stickers. The Project Expressway has illustrated project landmarks. Each exhibit opens its matching resume-backed detail panel when approached slowly. The same destinations remain available from the interface. Built with HTML, CSS, Canvas 2D, and vanilla JavaScript modules; no framework or runtime dependency is required.
+A responsive, resume-backed portfolio for Ahad Hashmani with an optional behind-the-car driving view and a conventional HTML portfolio. The entrance offers three choices: drive a short Highlights Route through TxFlood, RoboticsOps, and ScorecastML; free drive; or open the standard portfolio. Project Expressway is an Austin-inspired miniature city with original creek-gauge, warehouse-conveyor, and simulated-scoreboard landmarks. The route has upcoming-turn guidance, a small map, marked parking bays, and a quick jump to the next exhibit. All five districts and every project remain reachable without driving. Built with HTML, CSS, Canvas 2D, WebGL, and vanilla JavaScript modules; no framework or runtime dependency is required.
 
-The driving scene uses a longer perspective view, sprite-cached trees, roadside lighting, detailed building facades, smooth camera interpolation, and a low-resolution WebGL atmosphere shader over the Canvas 2D map. Buildings, trees, streetlights, signs, and exhibits are depth-sorted together so nearby scenery correctly occludes distant objects while driving. The original coupe is rendered as a lit low-poly 3D model with animated steering, suspension, headlights, and boost lighting; a Canvas version is retained when WebGL is unavailable. The map shader falls back to a CSS glow and respects reduced-motion preferences. Scene objects are reused between frames, and touch screens use a lower canvas pixel ratio to keep the view responsive. The coupe has a comic-supercar silhouette and animated twin-turbine boost plumes; it does not use Batman, Batmobile, or other franchise artwork. Career billboards include custom employer wordmarks and monograms, rather than copied official logo artwork. The FIFA reward uses a more detailed, stylized globe-and-figures trophy silhouette.
+The driving scene uses a longer perspective view, layered skyline, sprite-cached trees, warm roadside lighting, detailed building facades, soft camera interpolation, and a low-resolution WebGL atmosphere shader over the Canvas 2D map. Buildings, trees, streetlights, signs, and exhibits are depth-sorted together. The original coupe is rendered as a lit low-poly 3D model with steering, headlights, boost lighting, and a grounded contact shadow; a Canvas version is retained when WebGL is unavailable. Optional engine audio is silent until explicitly enabled. The map shader falls back to a CSS glow and respects reduced-motion preferences. Touch screens use a lower canvas pixel ratio to keep the view responsive. The coupe, project landmarks, employer wordmarks, and FIFA trophy are original illustrations.
 
 The driving view has an original Austin-inspired identity and a compact, immersive scene HUD. Golden-hour, midday, blue-hour, and night color grades can be selected independently from chase, close, and wide camera perspectives. The destination panel and interface can be hidden independently; the portfolio and controls remain available on desktop and touch screens.
 
@@ -27,10 +27,12 @@ ES modules require an HTTP server; do not open `index.html` with `file://`.
 - **V:** cycle between chase, close, and wide camera perspectives
 - **E / Enter:** open the nearby destination
 - **R:** reset to the plaza
+- Drive shortcuts work while the game surface has focus; focused buttons and links retain their normal Enter/Space behavior.
+- **Engine audio:** optional; enable it from the scene controls after the page opens.
 - Signs, trees, and billboards are non-solid. If the car remains blocked by a building, it is returned to the nearest clear road.
 - **Escape:** close the active panel
 - On touch screens, use the on-screen pedals, steering, boost, and drift buttons. Boost works independently while moving; hold drift as you steer.
-- Follow the checkpoint arrow and turn cue. Stop near each numbered checkpoint, then open it to reveal that career area and receive the next route. Progress is saved in this browser.
+- Follow the Highlights Route arrow and turn cue to park in each marked bay; use **Jump to next exhibit** to skip the drive. The five-district career checkpoint route is also available from career details. Career checkpoint progress is saved in this browser.
 - Checkpoints and role billboards award original, stylized car stickers. Checkpoint and sticker progress are saved separately in this browser.
 
 Every district is also available from the map destination list and the top navigation. Select **Portfolio view** to browse without driving.
@@ -44,7 +46,7 @@ Edit [`src/content.js`](./src/content.js). This is the shared source for the des
 - `skillGroups` groups listed skills without unsupported proficiency ratings.
 - `profile` contains public links and the introductory copy.
 
-Project details and links are optional. Do not add a demo URL unless it is verified. Keep synthetic data, reported metrics, project status, fork status, and contribution limitations clear.
+Project details and links are optional. Do not add a demo URL, screenshot, or result unless it exists and is verified. Keep synthetic data, reported metrics, project status, fork status, and contribution limitations clear. The TxFlood water-level switch is an illustrative schematic—not live USGS data or a validated warning threshold.
 
 ## Add a project
 
@@ -60,7 +62,7 @@ Change the `DRIVE` configuration at the top of `src/main.js`. It contains world 
 
 ## Assets and deployment
 
-The map, billboards, employer wordmarks, NRG Stadium, fountain, trophy, stickers, and project illustrations are original Canvas/CSS drawings; employer wordmarks are portfolio identifiers, not official logo reproductions. There are no third-party images and no external project screenshots are bundled. Fonts are loaded from Google Fonts with system fallbacks. Deploy the project root to any static host that supports ES modules and serves `index.html` as the entry page. Keep all links relative to this root.
+The map, billboards, employer wordmarks, NRG Stadium, fountain, trophy, stickers, project landmarks, and [`social-preview.svg`](./social-preview.svg) are original drawings; employer wordmarks are portfolio identifiers, not official logo reproductions. No external project screenshots are bundled. Fonts are loaded from Google Fonts with system fallbacks. Deploy the project root to any static host that supports ES modules and serves `index.html` as the entry page. Keep all links relative to this root.
 
 ## Source and privacy notes
 

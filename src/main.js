@@ -30,12 +30,15 @@ const DRIVE = {
   interactionRadius: 128 * WORLD_SCALE,
   interactionExitRadius: 160 * WORLD_SCALE,
   interactionSpeed: 48,
-  cameraSmoothing: 8.5,
+  cameraSmoothing: 5.8,
   boostDrain: 12.5,
   boostRecharge: 16,
   boostSpeedMultiplier: 1.5,
   fixedStep: 1 / 60,
 };
+
+const engineAudio = { context: null, oscillator: null, gain: null, enabled: false };
+let skipHashChange = false;
 
 const CAMERA_PRESETS = {
   chase: { label: "CHASE", distance: 1, height: 1, focal: 1, horizon: 0.28, carY: 0.82, carScale: 0.96 },
@@ -44,6 +47,7 @@ const CAMERA_PRESETS = {
 };
 
 const CHECKPOINT_ORDER = ["experience", "education", "projects", "skills", "contact"];
+const HIGHLIGHT_ORDER = ["tx-flood", "roboticsops", "scorecastml"];
 const CHECKPOINT_STORAGE_KEY = "portfolio-drive-checkpoints-v1";
 const STICKER_STORAGE_KEY = "portfolio-drive-stickers-v1";
 
@@ -189,6 +193,8 @@ const game = {
   averageFrameTime: 16.7,
   lastQualityCheck: 0,
   lastWorldRender: 0,
+  renderElapsed: 0,
+  visualTime: 0,
   lastFrame: 0,
   accumulator: 0,
   running: false,
@@ -196,6 +202,8 @@ const game = {
   dialogOpen: false,
   previousView: "drive",
   previousHash: "#home",
+  dialogOrigin: null,
+  dialogHistoryEntry: false,
   activePrompt: null,
   previousPrompt: null,
   district: null,
@@ -203,6 +211,9 @@ const game = {
   cameraMode: "chase",
   hudVisible: true,
   checkpointIndex: 0,
+  highlightIndex: 0,
+  routeMode: "highlights",
+  txFloodScenario: "lower",
   car: { x: 780 * WORLD_SCALE, y: 510 * WORLD_SCALE, heading: -Math.PI / 2, speed: 0, steering: 0, visualSteer: 0, visualRoll: 0, visualPitch: 0, braking: false, driftAngle: 0, boosting: false },
   camera: { x: 780 * WORLD_SCALE, y: 510 * WORLD_SCALE, heading: -Math.PI / 2 },
   previousCamera: { x: 780 * WORLD_SCALE, y: 510 * WORLD_SCALE, heading: -Math.PI / 2 },
@@ -374,6 +385,32 @@ const SCENE_DESTINATIONS = SCENE_EXHIBITS.map(({ exhibit, position }) => ({
   ...position,
   targetType: "exhibit",
 }));
+const SCENE_HIGHLIGHTS = HIGHLIGHT_ORDER
+  .map((id) => {
+    const exhibit = SCENE_DESTINATIONS.find((destination) => destination.id === id);
+    if (!exhibit) return null;
+    const road = ROAD_SEGMENTS.find((segment) => segment.id === exhibit.roadId);
+    if (!road) return null;
+    const dx = road.x2 - road.x1;
+    const dy = road.y2 - road.y1;
+    const length = Math.hypot(dx, dy);
+    const along = clamp(
+      (exhibit.x - road.x1) * (dx / length) + (exhibit.y - road.y1) * (dy / length),
+      0,
+      length,
+    );
+    const parking = roadPoint(road, along, exhibit.side * PARKING_BAY.offset);
+    return {
+      ...exhibit,
+      ...parking,
+      shortTitle: exhibit.title,
+      targetType: "highlight",
+      parkingRoad: road,
+      parkingAlong: along,
+      parkingSide: exhibit.side,
+    };
+  })
+  .filter(Boolean);
 const SCENE_CHECKPOINTS = districts.map((district) => ({
   ...checkpointParkingSpot(district),
   targetType: "checkpoint",
@@ -472,7 +509,11 @@ function renderProjectCard(project) {
 function renderProjects(showAll = false) {
   const list = document.querySelector("#projectList");
   list.replaceChildren();
-  const visibleProjects = showAll ? projects : projects.filter((project) => project.featured);
+  const visibleProjects = showAll
+    ? projects
+    : projects
+      .filter((project) => project.featured)
+      .sort((a, b) => (a.highlightOrder ?? Infinity) - (b.highlightOrder ?? Infinity));
   visibleProjects.forEach((project) => list.append(renderProjectCard(project)));
   if (!showAll) {
     const button = element("button", "project-card-more", `View all ${projects.length} project records ↓`);
@@ -552,7 +593,26 @@ function appendExternalLink(container, href, label) {
 
 function openDialog(contentId, title, render, route = contentId) {
   game.previousView = portfolioView.hidden ? "drive" : "portfolio";
-  if (!game.dialogOpen) game.previousHash = window.location.hash || "#home";
+  if (!game.dialogOpen) {
+    game.dialogHistoryEntry = false;
+    const currentHash = window.location.hash || (game.previousView === "portfolio" ? "#portfolio" : "#home");
+    const routeHash = route ? `#${route}` : null;
+    const currentProjectRoute = routeHash === currentHash && route?.startsWith("project/");
+    const directProjectRoute = currentProjectRoute
+      && !history.state?.portfolioDrive;
+    if (directProjectRoute) {
+      history.replaceState({ portfolioDrive: true }, "", `${window.location.pathname}${window.location.search}#projects`);
+      history.pushState({ portfolioDrive: true }, "", `${window.location.pathname}${window.location.search}${routeHash}`);
+    }
+    game.dialogHistoryEntry = currentProjectRoute;
+    game.previousHash = currentHash;
+    game.dialogOrigin = {
+      view: game.previousView,
+      hash: currentProjectRoute ? "#projects" : currentHash,
+      scrollY: window.scrollY,
+      focus: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+    };
+  }
   game.dialogOpen = true;
   game.previousPrompt = game.activePrompt;
   clearInput();
@@ -572,8 +632,11 @@ function openDialog(contentId, title, render, route = contentId) {
     dialogContent.prepend(fallbackHeading);
   }
   if (route) {
-    const hash = route.startsWith("project/") ? `#${route}` : `#${route}`;
-    if (window.location.hash !== hash) history.pushState({ portfolioDrive: true }, "", hash);
+    const hash = `#${route}`;
+    if (window.location.hash !== hash) {
+      history.pushState({ portfolioDrive: true }, "", hash);
+      game.dialogHistoryEntry = true;
+    }
   }
   announce(`${title} opened`);
 }
@@ -590,6 +653,13 @@ function appendDialogActions(container, actions) {
         : game.driving ? "Continue to next checkpoint" : "Start guided route";
       button.addEventListener("click", resumeCheckpointRoute);
       row.append(button);
+    } else if (action.kind === "share") {
+      const link = element("a", "", action.label);
+      link.href = new URL(`#project/${action.projectId}`, window.location.href).href;
+      link.target = "_blank";
+      link.rel = "noreferrer";
+      link.append(document.createTextNode(" ↗"));
+      row.append(link);
     } else {
       appendExternalLink(row, action.href, action.label);
     }
@@ -599,14 +669,83 @@ function appendDialogActions(container, actions) {
 
 function renderProjectDetail(container, project) {
   appendHeading(container, `${project.category} / PROJECT`, project.title, project.summary);
+  if (project.story) {
+    const story = element("div", "project-story");
+    [
+      ["The problem", project.story.problem],
+      ["What I built", project.story.built],
+      ["Evidence", project.story.evidence],
+    ].forEach(([label, copy]) => {
+      const item = element("section", "");
+      item.append(element("h3", "", label), element("p", "", copy));
+      story.append(item);
+    });
+    container.append(story);
+  }
   const status = element("p", "dialog-note", `Status: ${project.status}. ${project.note}`);
   container.append(status);
+  if (project.demoScenarios) renderTxFloodDemo(container, project);
   if (project.technologies.length) {
     container.append(element("h3", "", "Technologies"));
     container.append(makeTagRow(project.technologies));
   }
-  if (project.link) {
-    appendDialogActions(container, [{ kind: "link", href: project.link, label: "Open repository" }]);
+  appendDialogActions(container, [
+    ...(project.link ? [{ kind: "link", href: project.link, label: "Open repository" }] : []),
+    ...(project.featured ? [{ kind: "share", projectId: project.id, label: "Shareable exhibit link" }] : []),
+  ]);
+}
+
+function renderTxFloodDemo(container, project, focusScenarioId = null) {
+  const demo = element("section", "txflood-demo");
+  demo.setAttribute("aria-label", "Illustrative TxFlood water-level scenarios");
+  demo.append(
+    element("h3", "", "Explore a water-level scenario"),
+    element("p", "", "Schematic interaction only — these levels are illustrative, not live readings or validated thresholds."),
+  );
+  const controls = element("div", "scenario-controls");
+  controls.setAttribute("role", "group");
+  controls.setAttribute("aria-label", "Choose an illustrative water-level scenario");
+  project.demoScenarios.forEach((scenario) => {
+    const button = element("button", "", scenario.label);
+    button.type = "button";
+    button.dataset.scenario = scenario.id;
+    button.setAttribute("aria-pressed", String(game.txFloodScenario === scenario.id));
+    button.addEventListener("click", () => {
+      game.txFloodScenario = scenario.id;
+      renderTxFloodDemo(container, project, scenario.id);
+      announce(`${scenario.label} selected. The schematic gauge and map updated.`);
+    });
+    controls.append(button);
+  });
+  const scenario = project.demoScenarios.find((item) => item.id === game.txFloodScenario)
+    ?? project.demoScenarios[0];
+  const waterLine = `${Math.round((1 - scenario.level) * 100)}%`;
+  const gauge = element("div", "gauge-demo");
+  const map = element("div", "gauge-map");
+  map.setAttribute("role", "img");
+  map.setAttribute("aria-label", `${scenario.label}; schematic stream channel`);
+  map.style.setProperty("--water-level", waterLine);
+  map.append(
+    element("span", "gauge-map-label", "SCHEMATIC CREEK MAP"),
+    element("span", "gauge-wet-area", ""),
+    element("span", "gauge-stick", ""),
+    element("span", "gauge-marker", ""),
+  );
+  const reading = element("div", "gauge-reading");
+  reading.append(
+    element("span", "", "WATER LEVEL"),
+    element("strong", "", scenario.id === "higher" ? "HIGHER" : "LOWER"),
+    element("span", "", scenario.detail),
+  );
+  gauge.append(map, reading);
+  demo.append(controls, gauge);
+  const previousDemo = container.querySelector(".txflood-demo");
+  if (previousDemo) previousDemo.replaceWith(demo);
+  else container.append(demo);
+  if (focusScenarioId) {
+    [...container.querySelectorAll(".scenario-controls button")]
+      .find((button) => button.dataset.scenario === focusScenarioId)
+      ?.focus({ preventScroll: true });
   }
 }
 
@@ -756,18 +895,42 @@ function openSection(sectionId, route = sectionId) {
   }
 }
 
-function closeDialog(fromHistory = false) {
+function restoreDialogOrigin(origin) {
+  if (!origin) return;
+  if (origin.view === "portfolio") showPortfolio(false, true);
+  else showDrive(false, true);
+  window.scrollTo({ top: origin.scrollY, behavior: "auto" });
+  requestAnimationFrame(() => {
+    const fallback = origin.view === "portfolio"
+      ? document.querySelector("#projects .section-heading h2")
+      : driveView;
+    const focusTarget = origin.focus?.isConnected ? origin.focus : fallback;
+    if (focusTarget instanceof HTMLElement) {
+      if (!focusTarget.matches("button, a, input, select, textarea, [tabindex]")) focusTarget.tabIndex = -1;
+      focusTarget.focus({ preventScroll: true });
+    }
+  });
+}
+
+function closeDialog({ fromHistory = false, restoreOrigin = false } = {}) {
   if (!game.dialogOpen) return;
+  const origin = game.dialogOrigin;
+  if (!fromHistory && game.dialogHistoryEntry) {
+    history.back();
+    return;
+  }
   game.dialogOpen = false;
   if (dialog.open) dialog.close();
-  if (!fromHistory) {
-    const targetHash = game.previousView === "portfolio" ? "#portfolio" : "#home";
-    history.replaceState(history.state, "", `${window.location.pathname}${window.location.search}${targetHash}`);
-  }
+  game.dialogHistoryEntry = false;
+  game.dialogOrigin = null;
   game.activePrompt = null;
-  if (game.previousView === "portfolio") showPortfolio(false);
-  else if (!game.driving) welcomeCard.hidden = false;
+  if (!fromHistory) {
+    const targetHash = origin?.hash ?? (game.previousView === "portfolio" ? "#portfolio" : "#home");
+    history.replaceState(history.state, "", `${window.location.pathname}${window.location.search}${targetHash}`);
+    restoreDialogOrigin(origin);
+  }
   announce("Details closed");
+  return restoreOrigin ? origin : null;
 }
 
 function announce(message) {
@@ -777,12 +940,12 @@ function announce(message) {
   }, 20);
 }
 
-function showPortfolio(scrollToId = false) {
+function showPortfolio(scrollToId = false, preserveScroll = false) {
   document.body.classList.remove("drive-mode");
   driveView.hidden = true;
   portfolioView.hidden = false;
   clearInput();
-  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
+  if (!preserveScroll) window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
   if (scrollToId) {
     requestAnimationFrame(() => {
       document.getElementById(scrollToId)?.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
@@ -790,7 +953,7 @@ function showPortfolio(scrollToId = false) {
   }
 }
 
-function showDrive(showWelcome = false) {
+function showDrive(showWelcome = false, preserveScroll = false) {
   document.body.classList.add("drive-mode");
   portfolioView.hidden = true;
   driveView.hidden = false;
@@ -804,14 +967,14 @@ function showDrive(showWelcome = false) {
   document.querySelector("#sceneMapToggle").setAttribute("aria-expanded", String(!mapLegend.hidden));
   updateTouchControls();
   updateCheckpointNavigation();
-  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
+  if (!preserveScroll) window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
 }
 
 function resumeCheckpointRoute() {
-  if (game.dialogOpen) closeDialog(true);
+  if (game.dialogOpen) closeDialog({ fromHistory: true });
   showDrive(false);
-  setDriving(true);
-  history.pushState({ portfolioDrive: true }, "", "#home");
+  setDriving(true, "career");
+  history.replaceState({ portfolioDrive: true }, "", "#home");
   const checkpoint = getNextCheckpoint();
   announce(checkpoint
     ? `Follow navigation to ${checkpoint.title}.`
@@ -1029,10 +1192,10 @@ function updateInteraction() {
   let closestRange = Infinity;
   const consider = (target) => {
     const range = distance(game.car, target);
-    const interactionRadius = target.targetType === "checkpoint"
+    const interactionRadius = ["checkpoint", "highlight"].includes(target.targetType)
       ? PARKING_BAY.interactionRadius
       : DRIVE.interactionRadius;
-    const interactionExitRadius = target.targetType === "checkpoint"
+    const interactionExitRadius = ["checkpoint", "highlight"].includes(target.targetType)
       ? PARKING_BAY.interactionExitRadius
       : DRIVE.interactionExitRadius;
     const threshold = game.activePrompt?.id === target.id
@@ -1043,7 +1206,9 @@ function updateInteraction() {
       closestRange = range;
     }
   };
-  if (checkpoint) {
+  if (checkpoint && game.routeMode === "highlights") {
+    consider(checkpoint);
+  } else if (checkpoint && game.routeMode === "career") {
     for (const target of SCENE_CHECKPOINTS) {
       if (target.id === checkpoint.id) {
         consider(target);
@@ -1051,20 +1216,22 @@ function updateInteraction() {
       }
     }
   }
-  for (const destination of SCENE_DESTINATIONS) consider(destination);
+  if (game.routeMode !== "highlights" || !checkpoint) {
+    for (const destination of SCENE_DESTINATIONS) consider(destination);
+  }
   const next = closest && Math.abs(game.car.speed) < DRIVE.interactionSpeed ? closest : null;
   if (game.activePrompt === next) return;
   game.activePrompt = next;
   const prompt = document.querySelector("#interactionPrompt");
   prompt.hidden = !next;
   if (next) {
-    document.querySelector("#promptTitle").textContent = next.targetType === "checkpoint"
+    document.querySelector("#promptTitle").textContent = ["checkpoint", "highlight"].includes(next.targetType)
       ? `Parked at ${next.shortTitle}`
       : `Explore ${next.title}`;
     document.querySelector("#promptHint").textContent = isMobile.matches
-      ? next.targetType === "checkpoint" ? "Tap E to view this stop" : "Tap E to open"
-      : next.targetType === "checkpoint" ? "Press E or Enter to view this stop" : "Press E or Enter to open";
-    document.querySelector("#promptOpen").innerHTML = next.targetType === "checkpoint"
+      ? ["checkpoint", "highlight"].includes(next.targetType) ? "Tap E to view this stop" : "Tap E to open"
+      : ["checkpoint", "highlight"].includes(next.targetType) ? "Press E or Enter to view this stop" : "Press E or Enter to open";
+    document.querySelector("#promptOpen").innerHTML = ["checkpoint", "highlight"].includes(next.targetType)
       ? 'EXPLORE <span aria-hidden="true">↗</span>'
       : 'OPEN <span aria-hidden="true">↗</span>';
     if (game.previousPrompt !== next.id) {
@@ -1080,6 +1247,16 @@ function updateInteraction() {
 
 function openActivePrompt() {
   if (!game.activePrompt) return;
+  if (game.activePrompt.targetType === "highlight") {
+    const exhibit = game.activePrompt;
+    game.highlightIndex += 1;
+    game.activePrompt = null;
+    game.previousPrompt = null;
+    updateCheckpointNavigation();
+    awardSticker(exhibit.contentId);
+    openProject(exhibit.contentId);
+    return;
+  }
   if (game.activePrompt.targetType === "checkpoint") {
     const checkpoint = game.activePrompt;
     const completedNumber = game.checkpointIndex + 1;
@@ -1107,6 +1284,10 @@ function openActivePrompt() {
 }
 
 function getNextCheckpoint() {
+  if (game.routeMode === "highlights") {
+    return SCENE_HIGHLIGHTS[game.highlightIndex] ?? null;
+  }
+  if (game.routeMode === "free") return null;
   while (game.checkpointIndex < CHECKPOINT_ORDER.length
     && game.completedCheckpoints.has(CHECKPOINT_ORDER[game.checkpointIndex])) {
     game.checkpointIndex += 1;
@@ -1118,11 +1299,16 @@ function getNextCheckpoint() {
 function updateCheckpointNavigation() {
   const panel = document.querySelector("#checkpointNav");
   if (!panel) return;
-  if (!game.driving) {
+  if (!game.driving || game.routeMode === "free") {
     panel.hidden = true;
+    document.querySelector("#routeMiniMap").hidden = true;
     return;
   }
   panel.hidden = false;
+  const isHighlights = game.routeMode === "highlights";
+  const miniMap = document.querySelector("#routeMiniMap");
+  miniMap.hidden = !isHighlights;
+  document.querySelector("#quickJump").hidden = !isHighlights || !getNextCheckpoint();
   const checkpoint = getNextCheckpoint();
   const progress = document.querySelector("#checkpointProgress");
   const name = document.querySelector("#checkpointName");
@@ -1130,13 +1316,18 @@ function updateCheckpointNavigation() {
   const directionLabel = document.querySelector("#checkpointDirection");
   const arrow = document.querySelector("#checkpointArrow");
   const fill = document.querySelector("#checkpointProgressFill");
-  progress.textContent = `${String(Math.min(game.checkpointIndex + 1, CHECKPOINT_ORDER.length)).padStart(2, "0")} / ${String(CHECKPOINT_ORDER.length).padStart(2, "0")} CHECKPOINTS`;
-  fill.style.width = `${(game.checkpointIndex / CHECKPOINT_ORDER.length) * 100}%`;
+  const routeIndex = isHighlights ? game.highlightIndex : game.checkpointIndex;
+  const routeLength = isHighlights ? HIGHLIGHT_ORDER.length : CHECKPOINT_ORDER.length;
+  progress.textContent = isHighlights
+    ? `${String(Math.min(routeIndex + 1, routeLength)).padStart(2, "0")} / ${String(routeLength).padStart(2, "0")} HIGHLIGHTS`
+    : `${String(Math.min(routeIndex + 1, routeLength)).padStart(2, "0")} / ${String(routeLength).padStart(2, "0")} CHECKPOINTS`;
+  fill.style.width = `${(routeIndex / routeLength) * 100}%`;
   if (!checkpoint) {
-    name.textContent = "Career route complete";
-    distanceLabel.textContent = "5 / 5";
-    directionLabel.textContent = "ALL AREAS EXPLORED";
+    name.textContent = isHighlights ? "Highlights complete" : "Career route complete";
+    distanceLabel.textContent = `${routeLength} / ${routeLength}`;
+    directionLabel.textContent = isHighlights ? "ALL THREE EXHIBITS VISITED" : "ALL AREAS EXPLORED";
     arrow.hidden = true;
+    document.querySelector("#quickJump").hidden = true;
     return;
   }
   arrow.hidden = false;
@@ -1152,7 +1343,7 @@ function updateCheckpointNavigation() {
   const angleDegrees = Math.abs(relativeBearing * 180 / Math.PI);
   const parked = Math.abs(game.car.speed) < DRIVE.interactionSpeed;
   directionLabel.textContent = remaining < PARKING_BAY.interactionRadius
-    ? parked ? "PARKED · PRESS E TO VIEW" : "BRAKE TO PARK"
+    ? parked ? "PARK IN BAY · PRESS E" : "SLOW DOWN TO PARK"
     : angleDegrees < 22 ? "CONTINUE AHEAD" : relativeBearing > 0 ? "TURN RIGHT" : "TURN LEFT";
   distanceLabel.textContent = remaining < PARKING_BAY.interactionRadius
     ? parked ? "PARKED" : "ARRIVING"
@@ -1599,6 +1790,9 @@ function drawWorld() {
       game.completedCheckpoints.has(checkpoint.id),
     );
   }
+  if (game.routeMode === "highlights" && nextCheckpoint) {
+    drawCheckpointParkingBay(nextCheckpoint, true, false);
+  }
   for (const object of SCENE_WORLD_OBJECTS) {
     object.depth = projectedDepth(object.x, object.y);
   }
@@ -1678,30 +1872,40 @@ function traceProjectedPoints(points, reverse = false) {
 function drawDistantLandscape() {
   const horizon = game.height * projection.horizon;
   context.save();
-  const haze = context.createLinearGradient(0, horizon - 45, 0, horizon + 48);
-  haze.addColorStop(0, "rgba(113, 142, 153, .08)");
-  haze.addColorStop(1, "rgba(199, 157, 116, .42)");
-  context.fillStyle = haze;
-  context.beginPath();
-  context.moveTo(0, horizon + 38);
-  for (let index = 0; index <= 14; index += 1) {
-    const x = index * game.width / 14;
-    const buildingHeight = 8 + ((index * 37) % 25);
-    const width = game.width / 28;
-    context.lineTo(x, horizon + 22);
-    context.lineTo(x, horizon + 22 - buildingHeight);
-    context.lineTo(x + width, horizon + 22 - buildingHeight);
-    context.lineTo(x + width, horizon + 22);
+  const skyline = (baseline, color, heightFactor, widthFactor) => {
+    const blockWidth = game.width / widthFactor;
+    context.fillStyle = color;
+    for (let index = -1; index <= widthFactor + 1; index += 1) {
+      const x = index * blockWidth;
+      const height = 7 + ((index * 29 + widthFactor * 11) % 23) * heightFactor;
+      context.fillRect(x, baseline - height, blockWidth * .78, height + 40);
+      if (index % 4 === 1) context.fillRect(x + blockWidth * .18, baseline - height - 8 * heightFactor, blockWidth * .2, 8 * heightFactor);
+    }
+  };
+  skyline(horizon + 22, "rgba(116, 113, 103, .23)", 1.2, 20);
+  skyline(horizon + 16, "rgba(104, 99, 91, .32)", 1.65, 34);
+  skyline(horizon + 11, "rgba(72, 76, 72, .46)", 2, 56);
+  context.fillStyle = "rgba(207, 151, 105, .2)";
+  context.fillRect(0, horizon + 11, game.width, game.height * .08);
+  context.strokeStyle = "rgba(255, 222, 171, .26)";
+  context.lineWidth = 1;
+  for (let index = 0; index < 18; index += 1) {
+    const x = ((index * 73) % Math.max(1, game.width));
+    const y = horizon + 3 + (index % 4) * 4;
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + 2 + index % 4, y);
+    context.stroke();
   }
-  context.lineTo(game.width, horizon + 44);
-  context.lineTo(0, horizon + 44);
-  context.closePath();
-  context.fill();
   const sunGlow = context.createRadialGradient(game.width * .78, horizon - 15, 2, game.width * .78, horizon - 15, game.width * .3);
   sunGlow.addColorStop(0, "rgba(255, 230, 184, .38)");
   sunGlow.addColorStop(1, "rgba(255, 230, 184, 0)");
   context.fillStyle = sunGlow;
   context.fillRect(game.width * .48, 0, game.width * .55, game.height * .5);
+  context.fillStyle = "rgba(255, 221, 175, .54)";
+  context.beginPath();
+  context.arc(game.width * .78, horizon - 15, Math.max(8, game.height * .018), 0, Math.PI * 2);
+  context.fill();
   context.restore();
 }
 
@@ -1843,6 +2047,30 @@ function drawRoads() {
   for (const segment of ROAD_SEGMENTS) drawRoadRibbon(segment, DRIVE.roadWidth * .465, "#373e43");
   drawRoadIntersections();
   drawRoadMarkings();
+  if (game.atmosphere === "golden-hour") drawRoadReflections();
+  context.restore();
+}
+
+function drawRoadReflections() {
+  const road = ROAD_SEGMENTS.find((segment) => segment.id === "projects");
+  if (!road) return;
+  context.save();
+  context.lineCap = "round";
+  for (let along = 110 * WORLD_SCALE; along < 760 * WORLD_SCALE; along += 145 * WORLD_SCALE) {
+    const center = roadPoint(road, along);
+    const points = projectWorldLine(
+      { x: center.x - 18 * WORLD_SCALE, y: center.y - DRIVE.roadWidth * .17 },
+      { x: center.x + 18 * WORLD_SCALE, y: center.y - DRIVE.roadWidth * .17 },
+      DRIVE.roadWidth * .3,
+    );
+    if (!points) continue;
+    context.strokeStyle = "rgba(245, 186, 117, .11)";
+    context.lineWidth = clamp((points[0].scale + points[1].scale) * 5, .5, 3.5);
+    context.beginPath();
+    context.moveTo(points[0].x, points[0].y);
+    context.lineTo(points[1].x, points[1].y);
+    context.stroke();
+  }
   context.restore();
 }
 
@@ -2957,10 +3185,163 @@ function drawEmployerLogo(exhibit, x, y, size) {
   context.restore();
 }
 
+function drawProjectLandmark(exhibit, basePoint) {
+  const base = projectWorldPoint(basePoint.x, basePoint.y);
+  if (!base || base.x < -280 || base.x > game.width + 280) return;
+  const scale = clamp(base.scale, .55, 1.25);
+  const width = 196 * scale;
+  const height = 88 * scale;
+  context.save();
+  context.globalAlpha = clamp((RENDER_DISTANCE - base.depth) / (RENDER_DISTANCE * .2), .35, 1);
+  const shadow = context.createRadialGradient(base.x, base.y + 7 * scale, 2, base.x, base.y + 7 * scale, width * .7);
+  shadow.addColorStop(0, "rgba(45, 37, 27, .32)");
+  shadow.addColorStop(1, "rgba(45, 37, 27, 0)");
+  context.fillStyle = shadow;
+  context.beginPath();
+  context.ellipse(base.x, base.y + 7 * scale, width * .72, 15 * scale, 0, 0, Math.PI * 2);
+  context.fill();
+
+  if (exhibit.id === "tx-flood") {
+    const waterTop = base.y + (game.txFloodScenario === "higher" ? 9 : 22) * scale;
+    context.fillStyle = "#625948";
+    context.beginPath();
+    context.moveTo(base.x - width * .7, base.y + 5 * scale);
+    context.lineTo(base.x - width * .5, base.y - 16 * scale);
+    context.lineTo(base.x + width * .55, base.y - 12 * scale);
+    context.lineTo(base.x + width * .73, base.y + 6 * scale);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#527a78";
+    context.beginPath();
+    context.moveTo(base.x - width * .66, waterTop);
+    context.quadraticCurveTo(base.x - width * .28, waterTop - 3 * scale, base.x, waterTop);
+    context.quadraticCurveTo(base.x + width * .35, waterTop + 3 * scale, base.x + width * .68, waterTop);
+    context.lineTo(base.x + width * .75, base.y + 12 * scale);
+    context.lineTo(base.x - width * .72, base.y + 12 * scale);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "rgba(218, 227, 199, .45)";
+    context.lineWidth = Math.max(1, scale);
+    context.beginPath();
+    context.moveTo(base.x - width * .54, waterTop - 3 * scale);
+    context.quadraticCurveTo(base.x - width * .08, waterTop - 6 * scale, base.x + width * .5, waterTop - 2 * scale);
+    context.stroke();
+    const hutX = base.x + width * .35;
+    context.fillStyle = "#b98f69";
+    context.fillRect(hutX - 18 * scale, base.y - height * .48, 36 * scale, 24 * scale);
+    context.fillStyle = "#634d3b";
+    context.beginPath();
+    context.moveTo(hutX - 22 * scale, base.y - height * .48);
+    context.lineTo(hutX, base.y - height * .72);
+    context.lineTo(hutX + 22 * scale, base.y - height * .48);
+    context.closePath();
+    context.fill();
+    const gaugeX = base.x - width * .26;
+    const gaugeY = base.y - height * .82;
+    context.fillStyle = "#e7d8b8";
+    context.fillRect(gaugeX - 3 * scale, gaugeY, 6 * scale, height * .96);
+    context.fillStyle = "#a74f42";
+    context.fillRect(gaugeX - 3 * scale, gaugeY + height * .15, 6 * scale, height * .08);
+    context.fillRect(gaugeX - 3 * scale, gaugeY + height * .38, 6 * scale, height * .08);
+    context.fillRect(gaugeX - 3 * scale, gaugeY + height * .61, 6 * scale, height * .08);
+    context.fillStyle = "#f4e3bf";
+    context.font = `700 ${clamp(7 * scale, 5, 8)}px 'DM Mono', monospace`;
+    context.textAlign = "center";
+    context.fillText("TXFLOOD GAUGE", gaugeX, gaugeY - 5 * scale);
+  } else if (exhibit.id === "roboticsops") {
+    const x = base.x - width * .55;
+    const y = base.y - height * .92;
+    context.fillStyle = "#594b42";
+    context.fillRect(x, y + height * .3, width * 1.08, height * .7);
+    context.fillStyle = "#b88866";
+    context.beginPath();
+    context.moveTo(x, y + height * .3);
+    context.lineTo(x + width * .2, y + height * .05);
+    context.lineTo(x + width * 1.08, y + height * .05);
+    context.lineTo(x + width * .88, y + height * .3);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#3e4543";
+    context.fillRect(x + width * .72, y + height * .42, width * .22, height * .58);
+    context.fillStyle = "rgba(242, 208, 155, .72)";
+    for (let index = 0; index < 3; index += 1) {
+      context.fillRect(x + width * (.13 + index * .2), y + height * .39, width * .1, height * .16);
+    }
+    const beltX = x + width * .05;
+    const beltY = base.y + 2 * scale;
+    context.fillStyle = "#272f31";
+    context.fillRect(beltX, beltY, width * .77, 9 * scale);
+    context.strokeStyle = "#d4c2a0";
+    context.lineWidth = 2 * scale;
+    context.beginPath();
+    context.moveTo(beltX, beltY + 9 * scale);
+    context.lineTo(beltX + width * .77, beltY + 9 * scale);
+    context.stroke();
+    for (let index = 0; index < 4; index += 1) {
+      const progress = (game.visualTime * .22 + index * .27) % 1;
+      const parcelX = beltX + progress * width * .7;
+      context.fillStyle = index % 2 ? "#d8aa6d" : "#c9784e";
+      context.fillRect(parcelX, beltY - 10 * scale, 12 * scale, 10 * scale);
+    }
+    context.fillStyle = "#f0d7b1";
+    context.font = `700 ${clamp(7 * scale, 5, 8)}px 'DM Mono', monospace`;
+    context.textAlign = "center";
+    context.fillText("ROBOTICS OPS · PROTOTYPE", base.x, y - 4 * scale);
+  } else if (exhibit.id === "scorecastml") {
+    context.fillStyle = "#53483f";
+    context.beginPath();
+    context.ellipse(base.x, base.y - 4 * scale, width * .64, height * .48, 0, Math.PI, Math.PI * 2);
+    context.lineTo(base.x + width * .64, base.y + 5 * scale);
+    context.ellipse(base.x, base.y + 5 * scale, width * .64, height * .3, 0, 0, Math.PI);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "#c8aa7b";
+    context.lineWidth = 4 * scale;
+    context.beginPath();
+    context.ellipse(base.x, base.y - 3 * scale, width * .58, height * .38, 0, Math.PI, Math.PI * 2);
+    context.stroke();
+    context.fillStyle = "#3f724b";
+    context.beginPath();
+    context.ellipse(base.x, base.y + 2 * scale, width * .34, height * .18, 0, 0, Math.PI * 2);
+    context.fill();
+    for (let index = 0; index < 10; index += 1) {
+      const angle = Math.PI + (index / 9) * Math.PI;
+      const lightX = base.x + Math.cos(angle) * width * .55;
+      const lightY = base.y - 4 * scale + Math.sin(angle) * height * .35;
+      context.fillStyle = "#f4d18e";
+      context.beginPath();
+      context.arc(lightX, lightY, 1.5 * scale, 0, Math.PI * 2);
+      context.fill();
+    }
+    const boardWidth = width * .45;
+    const boardX = base.x + width * .08;
+    const boardY = base.y - height * .78;
+    context.fillStyle = "#202d38";
+    context.fillRect(boardX, boardY, boardWidth, height * .38);
+    context.strokeStyle = "#e7bd72";
+    context.lineWidth = Math.max(1, scale);
+    context.strokeRect(boardX, boardY, boardWidth, height * .38);
+    context.fillStyle = "#ecc98a";
+    context.textAlign = "center";
+    context.font = `700 ${clamp(6 * scale, 5, 7)}px 'DM Mono', monospace`;
+    context.fillText("SIM", boardX + boardWidth / 2, boardY + 8 * scale);
+    const gameTick = Math.floor(game.visualTime / 5);
+    const home = 82 + gameTick % 3;
+    const away = 79 + Math.floor(gameTick / 2) % 3;
+    context.font = `700 ${clamp(9 * scale, 6, 10)}px 'DM Mono', monospace`;
+    context.fillText(`${home} — ${away}`, boardX + boardWidth / 2, boardY + height * .25);
+    context.fillStyle = "#f3e7d1";
+    context.font = `700 ${clamp(7 * scale, 5, 8)}px 'DM Mono', monospace`;
+    context.fillText("SCORECASTML ARENA", base.x, boardY - 4 * scale);
+  }
+  context.restore();
+}
+
 function drawExhibit(exhibit, basePoint = exhibitWorldPoint(exhibit)) {
   if (!basePoint) return;
   const base = projectWorldPoint(basePoint.x, basePoint.y);
   if (!base || base.x < -250 || base.x > game.width + 250) return;
+  if (HIGHLIGHT_ORDER.includes(exhibit.id)) drawProjectLandmark(exhibit, basePoint);
   const scale = clamp(base.scale, .48, 1.55);
   const width = 180 * scale;
   const height = 104 * scale;
@@ -3111,7 +3492,8 @@ function drawCheckpointBeacon(checkpoint) {
   context.font = `600 ${clamp(10 * scale, 7, 11)}px 'DM Mono', monospace`;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText(String(game.checkpointIndex + 1).padStart(2, "0"), point.x, point.y - radius);
+  const routeIndex = game.routeMode === "highlights" ? game.highlightIndex : game.checkpointIndex;
+  context.fillText(String(routeIndex + 1).padStart(2, "0"), point.x, point.y - radius);
   context.restore();
 }
 
@@ -3223,7 +3605,11 @@ function drawPlayerCar() {
     context.save();
     context.translate(game.width / 2, game.height * camera.carY);
     context.rotate(-game.car.visualSteer * .045 + game.car.driftAngle * .18);
-    context.fillStyle = "rgba(18, 22, 27, .42)";
+    const contactShadow = context.createRadialGradient(4, length * .19, 2, 4, length * .19, width * .86);
+    contactShadow.addColorStop(0, "rgba(18, 22, 27, .5)");
+    contactShadow.addColorStop(.58, "rgba(18, 22, 27, .24)");
+    contactShadow.addColorStop(1, "rgba(18, 22, 27, 0)");
+    context.fillStyle = contactShadow;
     context.beginPath();
     context.ellipse(4, length * .19, width * .78, length * .58, 0, 0, Math.PI * 2);
     context.fill();
@@ -3240,7 +3626,11 @@ function drawPlayerCar() {
   context.save();
   context.translate(x, y);
   context.rotate(-game.car.visualSteer * .045 + game.car.driftAngle * .18 + game.car.visualRoll);
-  context.fillStyle = "rgba(18, 22, 27, .42)";
+  const contactShadow = context.createRadialGradient(4, length * .19, 2, 4, length * .19, width * .86);
+  contactShadow.addColorStop(0, "rgba(18, 22, 27, .5)");
+  contactShadow.addColorStop(.58, "rgba(18, 22, 27, .24)");
+  contactShadow.addColorStop(1, "rgba(18, 22, 27, 0)");
+  context.fillStyle = contactShadow;
   context.beginPath();
   context.ellipse(4, length * .19, width * .78, length * .58, 0, 0, Math.PI * 2);
   context.fill();
@@ -3562,6 +3952,74 @@ function reportFrameError(error) {
   announce("The driving scene encountered a rendering error. Press R to reset the car.");
 }
 
+function updateMiniMap() {
+  const car = document.querySelector("#miniMapCar");
+  if (!car || game.routeMode !== "highlights") return;
+  car.setAttribute("cx", String(8 + (game.car.x / DRIVE.worldWidth) * 104));
+  car.setAttribute("cy", String(7 + (game.car.y / DRIVE.worldHeight) * 64));
+}
+
+function updateEngineAudio() {
+  if (!engineAudio.enabled || !engineAudio.context || !engineAudio.oscillator || !engineAudio.gain) return;
+  const speedRatio = clamp(Math.abs(game.car.speed) / DRIVE.maxForwardSpeed, 0, 1);
+  const now = engineAudio.context.currentTime;
+  engineAudio.oscillator.frequency.setTargetAtTime(42 + speedRatio * 82, now, 0.08);
+  engineAudio.gain.gain.setTargetAtTime(speedRatio ? 0.012 + speedRatio * 0.035 : 0.0001, now, 0.1);
+}
+
+async function toggleEngineAudio() {
+  const button = document.querySelector("#engineAudioToggle");
+  if (engineAudio.enabled) {
+    try {
+      engineAudio.oscillator.stop();
+      await engineAudio.context.close();
+      engineAudio.context = null;
+      engineAudio.oscillator = null;
+      engineAudio.gain = null;
+      engineAudio.enabled = false;
+      button.setAttribute("aria-pressed", "false");
+      button.querySelector("span:last-child").textContent = "AUDIO OFF";
+      button.title = "Enable optional engine audio";
+      announce("Engine audio disabled");
+    } catch (error) {
+      console.error("Portfolio Drive could not disable engine audio.", error);
+      announce("Engine audio could not be disabled. Reload the page to stop it.");
+    }
+    return;
+  }
+  const AudioContextClass = window.AudioContext;
+  if (!AudioContextClass) {
+    announce("Engine audio is unavailable in this browser.");
+    return;
+  }
+  let audioContext;
+  try {
+    audioContext = new AudioContextClass();
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = "sawtooth";
+    oscillator.frequency.value = 42;
+    gain.gain.value = 0.0001;
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start();
+    await audioContext.resume();
+    engineAudio.context = audioContext;
+    engineAudio.oscillator = oscillator;
+    engineAudio.gain = gain;
+    engineAudio.enabled = true;
+    button.setAttribute("aria-pressed", "true");
+    button.querySelector("span:last-child").textContent = "AUDIO ON";
+    button.title = "Disable optional engine audio";
+    updateEngineAudio();
+    announce("Engine audio enabled");
+  } catch (error) {
+    if (audioContext && audioContext.state !== "closed") await audioContext.close();
+    console.error("Portfolio Drive could not start engine audio.", error);
+    announce("Engine audio could not start. Check browser audio permissions and try again.");
+  }
+}
+
 function frame(timestamp) {
   if (!game.running) return;
   try {
@@ -3574,6 +4032,7 @@ function frame(timestamp) {
     const frameDuration = timestamp - game.lastFrame;
     const elapsed = Math.min(frameDuration / 1000, 0.1);
     game.lastFrame = timestamp;
+    if (!reducedMotion.matches) game.visualTime += elapsed;
     if (frameDuration > 0 && game.driving && !driveView.hidden) {
       game.averageFrameTime = lerp(game.averageFrameTime, frameDuration, 0.06);
       if (timestamp - game.lastQualityCheck >= 2500) {
@@ -3591,6 +4050,7 @@ function frame(timestamp) {
     }
     if (game.driving && !game.dialogOpen && portfolioView.hidden) {
       game.accumulator += elapsed;
+      game.renderElapsed += elapsed * 1000;
       while (game.accumulator >= DRIVE.fixedStep) {
         game.previousCamera.x = game.camera.x;
         game.previousCamera.y = game.camera.y;
@@ -3607,6 +4067,8 @@ function frame(timestamp) {
         document.querySelector("#boostValue").textContent = `${boostPercent}%`;
         document.querySelector("#boostFill").style.width = `${boostPercent}%`;
         document.querySelector("#boostFill").classList.toggle("is-depleted", boostPercent === 0);
+        updateEngineAudio();
+        updateMiniMap();
         let nearestDistrict = null;
         let nearestRange = Infinity;
         for (const district of districts) {
@@ -3625,7 +4087,9 @@ function frame(timestamp) {
       }
     }
     if (!driveView.hidden && game.driving && !game.dialogOpen) {
-      if (!game.lastWorldRender || timestamp - game.lastWorldRender >= 1000 / 60) {
+      const renderInterval = 1000 / 60;
+      if (game.renderElapsed >= renderInterval) {
+        game.renderElapsed %= renderInterval;
         game.lastWorldRender = timestamp;
         render(game.accumulator / DRIVE.fixedStep);
       }
@@ -3645,8 +4109,12 @@ function startLoop() {
   requestAnimationFrame(frame);
 }
 
-function setDriving(active) {
+function setDriving(active, routeMode = game.routeMode) {
+  if (active && routeMode === "highlights" && game.highlightIndex >= HIGHLIGHT_ORDER.length) {
+    game.highlightIndex = 0;
+  }
   game.driving = active;
+  game.routeMode = routeMode;
   document.body.classList.toggle("drive-mode", active);
   driveView.classList.toggle("is-driving", active);
   mapLegend.hidden = active || isMobile.matches;
@@ -3657,10 +4125,13 @@ function setDriving(active) {
   updateTouchControls();
   updateStickerShelf();
   updateCheckpointNavigation();
+  updateMiniMap();
   if (active) {
     window.scrollTo({ top: 0, behavior: "auto" });
     game.lastFrame = 0;
-    document.querySelector("#resetCar").focus({ preventScroll: true });
+    game.accumulator = 0;
+    game.renderElapsed = 0;
+    driveView.focus({ preventScroll: true });
     announce(isMobile.matches
       ? "Driving started. Use the on-screen controls. Boost while moving; hold drift and steer."
       : "Driving started. Use WASD to drive, Shift to boost, and Space plus steering to drift.");
@@ -3671,8 +4142,8 @@ function updateTouchControls() {
   const controls = document.querySelector("#touchControls");
   controls.hidden = !isMobile.matches || !game.driving;
   document.querySelector(".welcome-copy").textContent = isMobile.matches
-    ? "Explore five career stops. Use touch controls to steer, boost, and drift."
-    : "Explore five career stops. Hold Shift to boost, or Space + steer to drift.";
+    ? "Three Austin project exhibits. Use touch controls to steer, boost, and drift."
+    : "Three Austin project exhibits. Hold Shift to boost, or Space + steer to drift.";
 }
 
 function setCameraMode(mode) {
@@ -3687,25 +4158,30 @@ function setCameraMode(mode) {
 }
 
 function handleKeyDown(event) {
-  if (isEditableTarget(event.target)) return;
   const key = event.key.toLowerCase();
   const drivingKeys = ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift", " "];
-  if (drivingKeys.includes(key) && game.driving && !game.dialogOpen && portfolioView.hidden) {
+  const gameSurfaceFocused = driveView.contains(event.target)
+    && !isEditableTarget(event.target)
+    && !(event.target instanceof Element && event.target.closest("button, a, [role='button']"));
+  if (key === "escape" && game.dialogOpen && !event.repeat) {
+    event.preventDefault();
+    closeDialog();
+    return;
+  }
+  if (!game.driving || game.dialogOpen || !portfolioView.hidden || !gameSurfaceFocused) return;
+  if (drivingKeys.includes(key)) {
     event.preventDefault();
     game.keys.add(key);
     return;
   }
   if (event.repeat) return;
-  if (key === "escape" && game.dialogOpen) {
-    event.preventDefault();
-    closeDialog();
-  } else if ((key === "e" || key === "enter") && game.driving && game.activePrompt && !game.dialogOpen) {
+  if ((key === "e" || key === "enter") && game.activePrompt) {
     event.preventDefault();
     openActivePrompt();
-  } else if (key === "r" && game.driving && !game.dialogOpen) {
+  } else if (key === "r") {
     event.preventDefault();
     resetCar();
-  } else if (key === "v" && game.driving && !game.dialogOpen) {
+  } else if (key === "v") {
     event.preventDefault();
     const modes = Object.keys(CAMERA_PRESETS);
     setCameraMode(modes[(modes.indexOf(game.cameraMode) + 1) % modes.length]);
@@ -3742,7 +4218,7 @@ function configureTouchControls() {
 function goToPortfolioSection(sectionId) {
   const valid = document.getElementById(sectionId);
   if (!valid || valid === driveView) return;
-  if (game.dialogOpen) closeDialog(true);
+  if (game.dialogOpen) closeDialog({ fromHistory: true });
   showPortfolio(sectionId);
   history.pushState({ portfolioDrive: true }, "", `#${sectionId}`);
   const heading = valid.querySelector("h1, h2");
@@ -3820,8 +4296,16 @@ function installEvents() {
     event.currentTarget.setAttribute("aria-expanded", String(!mapLegend.hidden));
     announce(mapLegend.hidden ? "Destinations hidden" : "Destinations shown");
   });
-  document.querySelector("#startDriving").addEventListener("click", () => {
-    setDriving(true);
+  document.querySelector("#engineAudioToggle").addEventListener("click", toggleEngineAudio);
+  document.querySelector("#quickJump").addEventListener("click", () => {
+    const exhibit = getNextCheckpoint();
+    if (exhibit?.contentId) openProject(exhibit.contentId);
+  });
+  document.querySelector("#startHighlights").addEventListener("click", () => {
+    setDriving(true, "highlights");
+  });
+  document.querySelector("#freeDrive").addEventListener("click", () => {
+    setDriving(true, "free");
   });
   document.querySelector("#welcomePortfolio").addEventListener("click", () => {
     showPortfolio(false);
@@ -3890,10 +4374,21 @@ function installEvents() {
   });
   window.addEventListener("resize", resizeCanvas);
   window.addEventListener("popstate", () => {
-    if (game.dialogOpen) closeDialog(true);
+    skipHashChange = true;
+    window.setTimeout(() => { skipHashChange = false; }, 0);
+    const origin = game.dialogOpen
+      ? closeDialog({ fromHistory: true, restoreOrigin: true })
+      : null;
+    handleRoute();
+    if (origin) restoreDialogOrigin(origin);
+  });
+  window.addEventListener("hashchange", () => {
+    if (skipHashChange) {
+      skipHashChange = false;
+      return;
+    }
     handleRoute();
   });
-  window.addEventListener("hashchange", handleRoute);
 }
 
 function initializeScrollAnimations() {
@@ -3938,8 +4433,9 @@ function initialize() {
   initializeScrollAnimations();
   updateStickerShelf();
   if (!context) {
-    document.querySelector("#startDriving").disabled = true;
-    document.querySelector("#startDriving").textContent = "Canvas unavailable";
+    document.querySelector("#startHighlights").disabled = true;
+    document.querySelector("#freeDrive").disabled = true;
+    document.querySelector("#startHighlights").textContent = "Canvas unavailable";
     document.querySelector("#drivingStatus").textContent = "CANVAS UNAVAILABLE · BROWSE THE PORTFOLIO";
   }
   resizeCanvas();
