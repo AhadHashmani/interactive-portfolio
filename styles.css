@@ -385,7 +385,7 @@ body.drive-mode .view-switch:hover { border-color: var(--lime); background: rgba
   .scene-utility-button { min-width: 34px; min-height: 30px; padding: 0 6px; }
   .scene-utility-button > span:first-child { font-size: 15px; }
   .drive-view { min-height: 680px; height: 100svh; }
-  .map-topline { top: 190px; left: 20px; right: 20px; }
+  .map-topline { top: 202px; left: 20px; right: 20px; }
   .drive-mode .map-topline { top: 159px; }
   .map-status, .map-coordinates { font-size: 8px; }
   .map-coordinates { display: none; }
@@ -486,6 +486,26 @@ body.drive-mode .view-switch:hover { border-color: var(--lime); background: rgba
   .touch-controls button { width: 44px; height: 44px; }
   .touch-special button { width: 34px; height: 34px; }
   .touch-controls .touch-interact { right: 0; bottom: 50px; width: 36px; height: 36px; }
+}
+@media (max-width: 319px) {
+  body { min-width: 0; }
+  .topbar { height: 58px; padding: 0 8px; }
+  .wordmark { gap: 0; }
+  .wordmark > span:last-child { display: none; }
+  .view-switch { gap: 5px; padding: 6px 8px; font-size: 8px; }
+  .primary-nav { top: 58px; gap: 14px; height: 34px; padding: 0 8px; }
+  .scene-toolbar { top: 100px; right: 8px; left: 8px; gap: 3px; }
+  .atmosphere-control button { min-width: 24px; padding: 0 3px; }
+  .scene-utility-button { min-width: 25px; padding: 0 3px; }
+  .camera-control button { min-height: 25px; padding: 0 6px; }
+  .map-topline { display: none; }
+  .welcome-card { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: calc(100svh - 184px); overflow-y: auto; transform: none; padding: 13px 14px; animation: none; }
+  .welcome-card h1 { margin: 8px 0; font-size: clamp(30px, 13vw, 38px); }
+  .welcome-copy { font-size: 10px; line-height: 1.4; }
+  .welcome-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 10px; }
+  .welcome-actions .button-primary { grid-column: 1 / -1; min-height: 36px; justify-content: center; padding: 0 7px; font-size: 8px; }
+  .welcome-actions .button-text { min-height: 34px; border: 1px solid rgba(238,240,226,.13); border-radius: 8px; }
+  .welcome-foot { margin-top: 8px; padding-top: 8px; font-size: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

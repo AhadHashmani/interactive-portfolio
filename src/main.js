@@ -7,7 +7,7 @@ import {
   profile,
   projects,
   skillGroups,
-} from "./content.js";
+} from "./content.js?v=20261204-visuals";
 
 const WORLD_SCALE = 1.65;
 const DRIVE = {
@@ -1872,40 +1872,98 @@ function traceProjectedPoints(points, reverse = false) {
 function drawDistantLandscape() {
   const horizon = game.height * projection.horizon;
   context.save();
-  const skyline = (baseline, color, heightFactor, widthFactor) => {
-    const blockWidth = game.width / widthFactor;
-    context.fillStyle = color;
-    for (let index = -1; index <= widthFactor + 1; index += 1) {
-      const x = index * blockWidth;
-      const height = 7 + ((index * 29 + widthFactor * 11) % 23) * heightFactor;
-      context.fillRect(x, baseline - height, blockWidth * .78, height + 40);
-      if (index % 4 === 1) context.fillRect(x + blockWidth * .18, baseline - height - 8 * heightFactor, blockWidth * .2, 8 * heightFactor);
-    }
-  };
-  skyline(horizon + 22, "rgba(116, 113, 103, .23)", 1.2, 20);
-  skyline(horizon + 16, "rgba(104, 99, 91, .32)", 1.65, 34);
-  skyline(horizon + 11, "rgba(72, 76, 72, .46)", 2, 56);
-  context.fillStyle = "rgba(207, 151, 105, .2)";
-  context.fillRect(0, horizon + 11, game.width, game.height * .08);
-  context.strokeStyle = "rgba(255, 222, 171, .26)";
-  context.lineWidth = 1;
-  for (let index = 0; index < 18; index += 1) {
-    const x = ((index * 73) % Math.max(1, game.width));
-    const y = horizon + 3 + (index % 4) * 4;
-    context.beginPath();
-    context.moveTo(x, y);
-    context.lineTo(x + 2 + index % 4, y);
-    context.stroke();
-  }
-  const sunGlow = context.createRadialGradient(game.width * .78, horizon - 15, 2, game.width * .78, horizon - 15, game.width * .3);
-  sunGlow.addColorStop(0, "rgba(255, 230, 184, .38)");
-  sunGlow.addColorStop(1, "rgba(255, 230, 184, 0)");
-  context.fillStyle = sunGlow;
-  context.fillRect(game.width * .48, 0, game.width * .55, game.height * .5);
-  context.fillStyle = "rgba(255, 221, 175, .54)";
+  const scale = game.height / 900;
+  const haze = context.createLinearGradient(0, horizon - 46 * scale, 0, horizon + 42 * scale);
+  haze.addColorStop(0, "rgba(250, 213, 166, 0)");
+  haze.addColorStop(.58, "rgba(245, 194, 143, .2)");
+  haze.addColorStop(1, "rgba(227, 173, 124, .02)");
+  context.fillStyle = haze;
+  context.fillRect(0, horizon - 46 * scale, game.width, 88 * scale);
+
+  context.fillStyle = "rgba(123, 112, 95, .2)";
   context.beginPath();
-  context.arc(game.width * .78, horizon - 15, Math.max(8, game.height * .018), 0, Math.PI * 2);
+  context.moveTo(0, horizon + 20 * scale);
+  context.bezierCurveTo(game.width * .2, horizon - 5 * scale, game.width * .32, horizon + 28 * scale, game.width * .52, horizon + 9 * scale);
+  context.bezierCurveTo(game.width * .7, horizon - 12 * scale, game.width * .83, horizon + 25 * scale, game.width, horizon + 4 * scale);
+  context.lineTo(game.width, horizon + 55 * scale);
+  context.lineTo(0, horizon + 55 * scale);
+  context.closePath();
   context.fill();
+
+  const layers = [
+    {
+      baseline: horizon + 18 * scale,
+      color: "rgba(150, 128, 104, .34)",
+      buildings: [[.015,.035,.045],[.07,.025,.065],[.12,.05,.052],[.2,.03,.075],[.26,.055,.05],[.34,.04,.09],[.43,.03,.068],[.51,.05,.082],[.6,.035,.06],[.67,.055,.092],[.77,.035,.07],[.83,.06,.05],[.92,.035,.076],[.97,.04,.052]],
+    },
+    {
+      baseline: horizon + 13 * scale,
+      color: "rgba(100, 91, 79, .58)",
+      buildings: [[0,.045,.055],[.055,.03,.09],[.105,.06,.07],[.19,.04,.11],[.255,.07,.078],[.35,.035,.13],[.405,.055,.095],[.48,.04,.12],[.545,.07,.086],[.64,.045,.14],[.71,.06,.105],[.795,.04,.12],[.86,.075,.08],[.955,.04,.11]],
+    },
+    {
+      baseline: horizon + 8 * scale,
+      color: "rgba(61, 68, 65, .72)",
+      buildings: [[.025,.07,.042],[.115,.045,.072],[.18,.075,.05],[.275,.06,.08],[.35,.085,.057],[.46,.06,.095],[.535,.09,.062],[.64,.06,.085],[.72,.085,.05],[.82,.065,.09],[.9,.075,.058]],
+    },
+  ];
+  for (const [layerIndex, layer] of layers.entries()) {
+    context.fillStyle = layer.color;
+    for (const [xRatio, widthRatio, heightRatio] of layer.buildings) {
+      const x = xRatio * game.width;
+      const width = Math.max(2, widthRatio * game.width);
+      const height = heightRatio * game.height;
+      context.fillRect(x, layer.baseline - height, width, height + 48 * scale);
+      if (layerIndex === 1 && width > 28 * scale) {
+        context.fillStyle = "rgba(255, 213, 158, .3)";
+        for (let row = 0; row < 3; row += 1) {
+          for (let column = 0; column < Math.min(4, Math.floor(width / (9 * scale))); column += 1) {
+            context.fillRect(x + (5 + column * 8) * scale, layer.baseline - height + (8 + row * 11) * scale, 2 * scale, 3 * scale);
+          }
+        }
+        context.fillStyle = layer.color;
+      }
+    }
+  }
+
+  const towerX = game.width * .445;
+  const towerBase = horizon + 13 * scale;
+  const towerWidth = 13 * scale;
+  const towerHeight = 61 * scale;
+  context.fillStyle = "rgba(54, 61, 58, .86)";
+  context.fillRect(towerX - towerWidth / 2, towerBase - towerHeight, towerWidth, towerHeight + 8 * scale);
+  context.fillRect(towerX - 10 * scale, towerBase - towerHeight, 20 * scale, 5 * scale);
+  context.fillRect(towerX - 2 * scale, towerBase - towerHeight - 15 * scale, 4 * scale, 15 * scale);
+  context.fillStyle = "rgba(248, 207, 146, .62)";
+  context.fillRect(towerX - 3 * scale, towerBase - towerHeight + 14 * scale, 6 * scale, 5 * scale);
+
+  const domeX = game.width * .69;
+  const domeBase = horizon + 14 * scale;
+  context.fillStyle = "rgba(71, 72, 64, .78)";
+  context.fillRect(domeX - 35 * scale, domeBase - 13 * scale, 70 * scale, 15 * scale);
+  context.beginPath();
+  context.moveTo(domeX - 23 * scale, domeBase - 13 * scale);
+  context.quadraticCurveTo(domeX - 18 * scale, domeBase - 37 * scale, domeX, domeBase - 37 * scale);
+  context.quadraticCurveTo(domeX + 18 * scale, domeBase - 37 * scale, domeX + 23 * scale, domeBase - 13 * scale);
+  context.lineTo(domeX - 23 * scale, domeBase - 13 * scale);
+  context.closePath();
+  context.fill();
+  context.fillRect(domeX - 3 * scale, domeBase - 35 * scale, 6 * scale, 6 * scale);
+  context.fillRect(domeX - 1 * scale, domeBase - 43 * scale, 2 * scale, 8 * scale);
+
+  const sunX = game.width * .79;
+  const sunY = horizon - 17 * scale;
+  const sunGlow = context.createRadialGradient(sunX, sunY, 2 * scale, sunX, sunY, game.width * .29);
+  sunGlow.addColorStop(0, "rgba(255, 220, 167, .4)");
+  sunGlow.addColorStop(.35, "rgba(255, 202, 144, .12)");
+  sunGlow.addColorStop(1, "rgba(255, 202, 144, 0)");
+  context.fillStyle = sunGlow;
+  context.fillRect(game.width * .48, 0, game.width * .55, horizon + 30 * scale);
+  context.fillStyle = "rgba(255, 222, 175, .68)";
+  context.beginPath();
+  context.arc(sunX, sunY, Math.max(8 * scale, game.height * .017), 0, Math.PI * 2);
+  context.fill();
+  context.restore();
   context.restore();
 }
 
@@ -3473,6 +3531,7 @@ function drawCheckpointBeacon(checkpoint) {
   const scale = clamp(point.scale, .55, 1.5);
   const radius = clamp(13 * scale, 7, 18);
   const beaconTop = point.y - 62 * scale;
+  const pulse = reducedMotion.matches ? 0 : (Math.sin(game.visualTime * 2.4) + 1) / 2;
   context.save();
   context.strokeStyle = "rgba(255, 232, 160, .5)";
   context.lineWidth = Math.max(1, scale);
@@ -3480,6 +3539,13 @@ function drawCheckpointBeacon(checkpoint) {
   context.moveTo(point.x, beaconTop);
   context.lineTo(point.x, point.y - radius);
   context.stroke();
+  context.globalAlpha = .2 + pulse * .32;
+  context.strokeStyle = "rgba(255, 222, 151, .88)";
+  context.lineWidth = Math.max(1, scale);
+  context.beginPath();
+  context.arc(point.x, point.y - radius, radius * (1.7 + pulse * .7), 0, Math.PI * 2);
+  context.stroke();
+  context.globalAlpha = 1;
   context.fillStyle = "rgba(255, 232, 160, .16)";
   context.beginPath();
   context.arc(point.x, point.y - radius, radius * 1.8, 0, Math.PI * 2);
