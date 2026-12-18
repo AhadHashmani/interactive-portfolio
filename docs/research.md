@@ -11,6 +11,10 @@
 
 These projects informed design decisions. Their code and assets are not bundled.
 
+## Campus and landmarks
+
+[UT Austin’s Tower history](https://tower.utexas.edu/history/) informed the campus silhouette, clock faces and limestone palette. The street layout compresses Austin and Houston landmarks into a fictional driving loop. The TxFlood shoreline, gauge and scenarios are illustrative. The GRID garage uses the portfolio car throughout the installation, followed by the owner’s recorded demonstration.
+
 ## Project evidence
 
 - [GRID](https://github.com/AhadHashmani/grid-f1-racing) describes the 21 wall sensors, seven other inputs, frozen qualifying weights and replay procedure. The [live build](https://ahadhashmani.github.io/grid-f1-racing/) responded with the GRID page. The portfolio uses the owner’s local source for the vehicle and effects.

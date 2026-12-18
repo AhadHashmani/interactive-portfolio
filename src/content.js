@@ -11,11 +11,11 @@ export const profile = {
 };
 
 export const districts = [
-  { id: "experience", title: "Experience Highway", shortTitle: "Experience", number: "01", x: 1600, y: 510, signX: 1530, signY: 425, color: "#b9e68a", tagline: "Roles, teams & real-world problem solving" },
-  { id: "education", title: "Education Avenue", shortTitle: "Education", number: "02", x: 780, y: 110, signX: 890, signY: 340, color: "#8bd8ba", tagline: "A foundation built in Austin" },
-  { id: "projects", title: "Project Expressway", shortTitle: "Projects", number: "03", x: 150, y: 510, signX: 220, signY: 425, color: "#d4a5f5", tagline: "Experiments, prototypes & technical work" },
-  { id: "skills", title: "Skills Garage", shortTitle: "Skills", number: "04", x: 780, y: 1110, signX: 900, signY: 870, color: "#efbd76", tagline: "Tools connected to evidence" },
-  { id: "contact", title: "Contact Pit Stop", shortTitle: "Contact", number: "05", x: 1570, y: 700, signX: 1470, signY: 630, color: "#8bd8e2", tagline: "Open a conversation" },
+  { id: "experience", title: "Experience Highway", shortTitle: "Experience", number: "01", color: "#b9e68a", tagline: "Roles, teams & real-world problem solving" },
+  { id: "education", title: "Education Avenue", shortTitle: "Education", number: "02", color: "#8bd8ba", tagline: "A foundation built in Austin" },
+  { id: "projects", title: "Project Expressway", shortTitle: "Projects", number: "03", color: "#d4a5f5", tagline: "Experiments, prototypes & technical work" },
+  { id: "skills", title: "Skills Garage", shortTitle: "Skills", number: "04", color: "#efbd76", tagline: "Tools connected to evidence" },
+  { id: "contact", title: "Contact Pit Stop", shortTitle: "Contact", number: "05", color: "#8bd8e2", tagline: "Open a conversation" },
 ];
 
 export const experience = [
@@ -113,7 +113,14 @@ export const education = [
     institution: "The University of Texas at Austin",
     credential: "B.S. Economics",
     dates: "May 2026",
-    note: "Final undergraduate GPA: 3.707.",
+    note: "Computational Engineering · Data Science · GPA 3.707",
+  },
+  {
+    id: "launchcode",
+    institution: "LaunchCode",
+    credential: "Software Development",
+    dates: "Unit 1 coursework",
+    note: "Built FuelLog with React and React Router to plan workouts and track nutrition.",
   },
 ];
 
@@ -412,16 +419,18 @@ export const projects = [
 ];
 
 export const exhibits = [
-  { id: "grid-f1-racing", type: "project", contentId: "grid-f1-racing", roadId: "projects", title: "GRID · F1 Racing", kicker: "TRAIN A NEURAL DRIVER", mark: "01", visual: "formula", x: 645, y: 510, side: -1, color: "#ff7443" },
-  { id: "togetherwork", type: "experience", contentId: "togetherwork", roadId: "experience", title: "Togetherwork", kicker: "PRODUCT & DATA", mark: "TW", visual: "dashboard", x: 950, y: 510, side: -1, color: "#b9e68a" },
-  { id: "maxel-lab", type: "experience", contentId: "maxel-lab", roadId: "experience", title: "Maxel Lab · UPenn", kicker: "RESEARCH FELLOW", mark: "M", visual: "agent", x: 1085, y: 510, side: 1, color: "#90d6bd" },
-  { id: "fifa", type: "experience", contentId: "fifa", roadId: "experience", title: "FIFA World Cup 26", kicker: "OPERATIONS & ANALYTICS", mark: "26", visual: "world-cup-trophy", x: 1220, y: 510, side: -1, color: "#e2c774" },
-  { id: "foodscope", type: "experience", contentId: "foodscope", roadId: "experience", title: "FoodScope AI", kicker: "DATA & MARKETING", mark: "FS", visual: "foodscope", x: 1355, y: 510, side: 1, color: "#e8a480" },
-  { id: "axiom", type: "experience", contentId: "axiom", roadId: "experience", title: "Axiom Finance", kicker: "DATA ENGINEERING", mark: "A", visual: "finance", x: 1490, y: 510, side: -1, color: "#8bb8e7" },
-  { id: "ecoli-capstone", type: "project", contentId: "ecoli-capstone", roadId: "projects", title: "Austin E. coli Capstone", kicker: "WATERSHED DATA SCIENCE", mark: "H₂O", visual: "water", x: 245, y: 510, side: 1, color: "#8bd8e2" },
-  { id: "roboticsops", type: "project", contentId: "roboticsops", roadId: "projects", title: "RoboticsOps", kicker: "WAREHOUSE PROTOTYPE", mark: "R", visual: "robot", x: 395, y: 510, side: -1, color: "#d4a5f5" },
-  { id: "scorecastml", type: "project", contentId: "scorecastml", roadId: "projects", title: "ScorecastML", kicker: "NBA PREDICTION", mark: "S", visual: "basketball", x: 270, y: 510, side: -1, color: "#edb478" },
-  { id: "tx-flood", type: "project", contentId: "tx-flood", roadId: "projects", title: "TxFlood", kicker: "AUSTIN WATERSHEDS", mark: "TX", visual: "flood", x: 520, y: 510, side: -1, color: "#8bd8e2" },
+  { id: "launchcode", type: "project", contentId: "fuellog", title: "LaunchCode", kicker: "FUELLOG / WEB DEVELOPMENT", mark: "LC", visual: "launchcode", color: "#89d3ee" },
+  { id: "shared-mistake", type: "project", contentId: "shared-mistake", title: "A Shared Mistake", kicker: "COLLECTIVE MOTION", mark: "∑", visual: "simulation", color: "#79dac7" },
+  { id: "grid-f1-racing", type: "project", contentId: "grid-f1-racing", title: "GRID · F1 Racing", kicker: "TRAIN A NEURAL DRIVER", mark: "01", visual: "formula", color: "#ff7443" },
+  { id: "togetherwork", type: "experience", contentId: "togetherwork", title: "Togetherwork", kicker: "PRODUCT & DATA", mark: "TW", visual: "dashboard", color: "#b9e68a" },
+  { id: "maxel-lab", type: "experience", contentId: "maxel-lab", title: "Maxel Lab · UPenn", kicker: "RESEARCH FELLOW", mark: "M", visual: "agent", color: "#90d6bd" },
+  { id: "fifa", type: "experience", contentId: "fifa", title: "FIFA World Cup 26", kicker: "OPERATIONS & ANALYTICS", mark: "26", visual: "world-cup-trophy", color: "#e2c774" },
+  { id: "foodscope", type: "experience", contentId: "foodscope", title: "FoodScope AI", kicker: "DATA & MARKETING", mark: "FS", visual: "foodscope", color: "#e8a480" },
+  { id: "axiom", type: "experience", contentId: "axiom", title: "Axiom Finance", kicker: "DATA ENGINEERING", mark: "A", visual: "finance", color: "#8bb8e7" },
+  { id: "ecoli-capstone", type: "project", contentId: "ecoli-capstone", title: "Austin E. coli Capstone", kicker: "WATERSHED DATA SCIENCE", mark: "H₂O", visual: "water", color: "#8bd8e2" },
+  { id: "roboticsops", type: "project", contentId: "roboticsops", title: "RoboticsOps", kicker: "WAREHOUSE PROTOTYPE", mark: "R", visual: "robot", color: "#d4a5f5" },
+  { id: "scorecastml", type: "project", contentId: "scorecastml", title: "ScorecastML", kicker: "NBA PREDICTION", mark: "S", visual: "basketball", color: "#edb478" },
+  { id: "tx-flood", type: "project", contentId: "tx-flood", title: "TxFlood", kicker: "AUSTIN WATERSHEDS", mark: "TX", visual: "flood", color: "#8bd8e2" },
 ];
 
 export const skillGroups = [

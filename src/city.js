@@ -1,4 +1,5 @@
 import * as T from "three";
+import { makeBooster, buildGarage } from "./garage.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createF1CarMesh } from "./grid/CarMesh.ts";
 import { buildDistricts } from "./districts.js";
@@ -66,10 +67,13 @@ export function createCity(canvas, layout) {
       }),
     );
     jet.rotation.x = -Math.PI / 2;
-    jet.position.set(0.18 * side, 0.28, -2.35);
+    jet.position.set(0.32 * side, 0.35, -3);
     exhaust.add(jet);
   }
-  car.add(exhaust);
+  const booster = makeBooster();
+  car.add(exhaust, booster);
+  let garage;
+  let lastStop;
   let city,
     debris,
     flare,
@@ -113,6 +117,14 @@ export function createCity(canvas, layout) {
     previous = time;
     camera.aspect = w / h;
     camera.clearViewOffset();
+    booster.visible = game.boostUnlocked && game.driving;
+    if (game.garage) {
+      garage ??= buildGarage(environment);
+      booster.visible = false;
+      exhaust.visible = false;
+      garage.draw(renderer, camera, car, game.garage.elapsed, camera.aspect);
+      return;
+    }
     if (!game.driving) {
       if (car.parent !== poster) poster.add(car);
       car.position.set(0, 0, 0);
@@ -150,15 +162,50 @@ export function createCity(canvas, layout) {
     const x = car.position.x,
       z = car.position.z;
     const portrait = w / h < 0.92;
-    const parking = game.activePrompt?.targetType === "highlight";
-    const blend = layout.reducedMotion.matches ? 1 : 1 - Math.exp(-7 * dt);
+    const parking = !!game.activePrompt && Math.abs(v.speed) < 16;
+    if (parking) lastStop = game.activePrompt;
+    const blend = layout.reducedMotion.matches ? 1 : 1 - Math.exp(-8 * Math.max(0.016, dt));
     parkingBlend += (Number(parking) - parkingBlend) * blend;
-    const offset = -parkingBlend * (portrait ? 3.85 : 2.1);
     const chase = back * (portrait ? 1.38 : 1);
-    const distance = chase + parkingBlend * Math.max(0, (portrait ? 26 : 14) - chase);
-    camera.position.set(x - dx * distance, up + (portrait ? 2 : 0), z - dz * distance);
-    camera.lookAt(x + dx * 8, 0.5, z + dz * 8 + offset * 1.55);
+    camera.position.set(x - dx * chase, up + (portrait ? 2 : 0), z - dz * chase);
+    const look = new T.Vector3(x + dx * 8, 0.5, z + dz * 8);
     camera.fov = fov + (layout.reducedMotion.matches ? 0 : Math.abs(v.speed) * 0.017);
+    if (lastStop && parkingBlend > 0.001) {
+      const p = lastStop;
+      const fx = Math.cos(p.heading),
+        fz = Math.sin(p.heading);
+      const nx = -fz * p.side,
+        nz = fx * p.side;
+      const sx = p.signX / 10,
+        sz = p.signY / 10;
+      const range = portrait ? 35 : 23;
+      const position = new T.Vector3(
+        sx - nx * range - fx * 9,
+        portrait ? 9 : 6,
+        sz - nz * range - fz * 9,
+      );
+      const focus = new T.Vector3(sx - nx * 3, 3, sz - nz * 3);
+      let angle = portrait ? 59 : 46;
+      if (p.id === "education") {
+        position.set(448, 26, portrait ? 169 : 132);
+        focus.set(460, 24, 48);
+        angle = portrait ? 68 : 63;
+      } else if (p.id === "fifa") {
+        position.set(843, 24, portrait ? 322 : 281);
+        focus.set(856, 10, 203);
+        angle = portrait ? 69 : 52;
+      } else if (p.id === "tx-flood") {
+        position.set(220, 12, portrait ? 433 : 424);
+        focus.set(201, 2.6, 390);
+      } else if (p.id === "scorecastml") {
+        position.set(sx + 6, 5, sz + (portrait ? 32 : 23));
+        focus.set(sx, 3.65, sz + 2);
+      }
+      camera.position.lerp(position, parkingBlend);
+      look.lerp(focus, parkingBlend);
+      camera.fov = T.MathUtils.lerp(camera.fov, angle, parkingBlend);
+    }
+    camera.lookAt(look);
     camera.updateProjectionMatrix();
     city.update(game, target, camera);
     debris?.update(dt);

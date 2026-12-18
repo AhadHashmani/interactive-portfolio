@@ -1,22 +1,31 @@
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import { animate, stagger } from "motion";
+import { setupAtlas, positionOnMap } from "./atlas.js";
 import { paintSunset } from "./sunset.js";
 
 import {
   community,
-  districts,
+  districts as districtData,
   education,
-  exhibits,
+  exhibits as exhibitData,
   experience,
   profile,
   projects,
   skillGroups,
 } from "./content.js";
 
+import {
+  world, start, roads as ROAD_SEGMENTS, lanes, junctions as ROAD_INTERSECTIONS,
+  buildings as BUILDINGS, stadium as STADIUM, fountain as FOUNTAIN,
+  positionStop, parking, reserved, inLake, tourCue, offset,
+} from "./network.js";
+import { brand, decorateStop, gridMedia } from "./exhibits.js";
+const districts = districtData.map(positionStop);
+const exhibits = exhibitData.map(positionStop);
 const WORLD_SCALE = 1.65;
 const DRIVE = {
-  worldWidth: 1800 * WORLD_SCALE,
-  worldHeight: 1200 * WORLD_SCALE,
+  worldWidth: world.width,
+  worldHeight: world.height,
   cameraDistance: 160 * WORLD_SCALE,
   cameraHeight: 125 * WORLD_SCALE,
   roadWidth: 156 * WORLD_SCALE,
@@ -76,29 +85,6 @@ const EMPLOYER_BRANDS = {
   axiom: { name: "AXIOM FINANCE", mark: "A", color: "#83a9d8", style: "axiom" },
 };
 
-const ROAD_SEGMENTS = [
-  { id: "projects", name: "PROJECT EXPRESSWAY", x1: 0, y1: 510, x2: 780, y2: 510, color: "#c4a4e5" },
-  { id: "experience", name: "EXPERIENCE HIGHWAY", x1: 780, y1: 510, x2: 1740, y2: 510, color: "#b9e68a" },
-  { id: "education", name: "EDUCATION AVENUE", x1: 780, y1: 0, x2: 780, y2: 510, color: "#8bd8ba" },
-  { id: "skills", name: "SKILLS GARAGE ROAD", x1: 780, y1: 510, x2: 780, y2: 1200, color: "#efbd76" },
-  { id: "contact-connector", name: "CONTACT WAY", x1: 780, y1: 700, x2: 1740, y2: 700, color: "#8bd8e2" },
-];
-
-const ROUTE_SIGNS = [
-  { roadId: "experience", along: 82, side: 1 },
-  { roadId: "projects", along: 700, side: -1 },
-  { roadId: "education", along: 396, side: 1 },
-  { roadId: "skills", along: 108, side: -1 },
-  { roadId: "contact-connector", along: 130, side: 1 },
-];
-
-const CHECKPOINT_PARKING_SIDES = {
-  experience: 1,
-  education: -1,
-  projects: 1,
-  skills: 1,
-  contact: 1,
-};
 const PARKING_BAY = {
   offset: 53 * WORLD_SCALE,
   halfWidth: 12 * WORLD_SCALE,
@@ -107,70 +93,7 @@ const PARKING_BAY = {
   interactionExitRadius: 66 * WORLD_SCALE,
 };
 
-const BUILDINGS = [
-  { x: 540, y: 62, w: 126, d: 100, h: 86, color: "#b77a5b", label: "CAMPUS HALL" },
-  { x: 888, y: 58, w: 112, d: 86, h: 72, color: "#c6aa83", label: "STUDY HOUSE" },
-  { x: 140, y: 270, w: 112, d: 88, h: 74, color: "#9da8ad", label: "RESEARCH LAB" },
-  { x: 330, y: 280, w: 128, d: 92, h: 82, color: "#c28d68", label: "DATA STUDIO" },
-  { x: 1630, y: 250, w: 124, d: 92, h: 84, color: "#a9a08e", label: "OFFICE 01" },
-  { x: 1590, y: 890, w: 128, d: 100, h: 82, color: "#aa7964", label: "PIT STOP" },
-  { x: 560, y: 966, w: 122, d: 92, h: 80, color: "#c4a477", label: "WORKSHOP" },
-  { x: 870, y: 970, w: 128, d: 94, h: 78, color: "#998976", label: "TOOL SHED" },
-  { x: 1110, y: 930, w: 116, d: 90, h: 76, color: "#b98568", label: "COMMUNITY HALL" },
-  { x: 80, y: 70, w: 130, d: 105, h: 90, color: "#ba9670", label: "GARDEN HOUSE" },
-  { x: 285, y: 82, w: 105, d: 83, h: 68, color: "#9eabb0", label: "FIELD STATION" },
-  { x: 1120, y: 55, w: 145, d: 112, h: 96, color: "#c7a77b", label: "LIBRARY" },
-  { x: 1420, y: 82, w: 114, d: 88, h: 72, color: "#b4785e", label: "CAMPUS CAFE" },
-  { x: 70, y: 850, w: 138, d: 106, h: 88, color: "#a3a6a0", label: "MAKER SPACE" },
-  { x: 260, y: 1010, w: 118, d: 94, h: 78, color: "#c69f73", label: "OBSERVATORY" },
-  { x: 410, y: 880, w: 110, d: 84, h: 70, color: "#aa8067", label: "GREENHOUSE" },
-  { x: 1320, y: 1000, w: 150, d: 112, h: 90, color: "#9e9a8b", label: "MARKET HALL" },
-  { x: 1535, y: 1010, w: 116, d: 90, h: 76, color: "#bd8b69", label: "GARDEN CAFE" },
-  { x: 80, y: 340, w: 110, d: 84, h: 71, color: "#b7785a", label: "ARTS STUDIO" },
-  { x: 340, y: 95, w: 128, d: 92, h: 80, color: "#c3a47e", label: "BOTANIC LAB" },
-  { x: 1020, y: 880, w: 104, d: 82, h: 68, color: "#aa9a82", label: "PICNIC PAVILION" },
-  { x: 1690, y: 880, w: 124, d: 96, h: 79, color: "#b28a70", label: "MOTOR LODGE" },
-  { x: 170, y: 1020, w: 118, d: 90, h: 74, color: "#9fa9ad", label: "WATER TOWER" },
-  { x: 1520, y: 225, w: 134, d: 98, h: 82, color: "#c09b72", label: "CREATIVE HUB" },
-];
-
-const STADIUM = { x: 1200, y: 200, w: 340, d: 230, h: 96 };
-const FOUNTAIN = { x: 900, y: 850, radius: 34 };
 const RENDER_DISTANCE = 2600 * WORLD_SCALE;
-const ROAD_INTERSECTIONS = [
-  { x: 780 * WORLD_SCALE, y: 510 * WORLD_SCALE },
-  { x: 780 * WORLD_SCALE, y: 700 * WORLD_SCALE },
-];
-
-function scaleWorldLayout() {
-  ROAD_SEGMENTS.forEach((road) => {
-    road.x1 *= WORLD_SCALE;
-    road.y1 *= WORLD_SCALE;
-    road.x2 *= WORLD_SCALE;
-    road.y2 *= WORLD_SCALE;
-  });
-  ROUTE_SIGNS.forEach((sign) => { sign.along *= WORLD_SCALE; });
-  BUILDINGS.forEach((building) => {
-    building.x *= WORLD_SCALE;
-    building.y *= WORLD_SCALE;
-    building.w *= WORLD_SCALE;
-    building.d *= WORLD_SCALE;
-    building.h *= WORLD_SCALE;
-  });
-  [STADIUM, FOUNTAIN].forEach((landmark) => {
-    Object.keys(landmark).forEach((key) => { landmark[key] *= WORLD_SCALE; });
-  });
-  districts.forEach((district) => {
-    ["x", "y", "signX", "signY"].forEach((key) => { district[key] *= WORLD_SCALE; });
-  });
-  exhibits.forEach((exhibit) => {
-    exhibit.x *= WORLD_SCALE;
-    exhibit.y *= WORLD_SCALE;
-  });
-}
-
-scaleWorldLayout();
-
 const SCENERY_TREES = [];
 const SCENERY_STREETLIGHTS = [];
 const canvas = document.querySelector("#worldCanvas");
@@ -221,6 +144,7 @@ const game = {
   dialogOrigin: null,
   dialogHistoryEntry: false,
   activePrompt: null,
+  completedStop: null,
   previousPrompt: null,
   district: null,
   atmosphere: "golden-hour",
@@ -230,14 +154,16 @@ const game = {
   highlightIndex: 0,
   routeMode: "highlights",
   txFloodScenario: "lower",
-  car: { x: 780 * WORLD_SCALE, y: 510 * WORLD_SCALE, heading: -Math.PI / 2, speed: 0, steering: 0, visualSteer: 0, visualRoll: 0, visualPitch: 0, braking: false, driftAngle: 0, boosting: false },
-  camera: { x: 780 * WORLD_SCALE, y: 510 * WORLD_SCALE, heading: -Math.PI / 2 },
-  previousCamera: { x: 780 * WORLD_SCALE, y: 510 * WORLD_SCALE, heading: -Math.PI / 2 },
+  car: { x: start.x, y: start.y, heading: -Math.PI / 2, speed: 0, steering: 0, visualSteer: 0, visualRoll: 0, visualPitch: 0, braking: false, driftAngle: 0, boosting: false },
+  camera: { x: start.x, y: start.y, heading: -Math.PI / 2 },
+  previousCamera: { x: start.x, y: start.y, heading: -Math.PI / 2 },
   keys: new Set(),
   pointers: new Map(),
   completedCheckpoints: new Set(),
   earnedStickers: new Set(),
-  boostCharge: 100,
+  boostCharge: 0,
+  boostUnlocked: false,
+  garage: null,
   effects: [],
   frameError: "",
   lastHudUpdate: 0,
@@ -279,11 +205,11 @@ const safeStorage = {
   },
 };
 
-for (let x = 45; x < DRIVE.worldWidth; x += 120) {
-  for (let y = 40; y < DRIVE.worldHeight; y += 125) {
+for (let x = 45; x < DRIVE.worldWidth; x += 216) {
+  for (let y = 40; y < DRIVE.worldHeight; y += 226) {
     const tx = x + Math.sin(x * .017 + y * .011) * 20;
     const ty = y + Math.cos(x * .013 - y * .015) * 18;
-    if (ROAD_SEGMENTS.some((segment) => distanceToSegment(tx, ty, segment) < DRIVE.roadWidth * .65)) continue;
+    if (reserved(tx, ty, 26) || ROAD_SEGMENTS.some(r => Math.hypot(r.x1-tx,r.y1-ty)<192)) continue;
     if (BUILDINGS.some((building) => tx > building.x - 22 && tx < building.x + building.w + 22
       && ty > building.y - 22 && ty < building.y + building.d + 22)) continue;
     SCENERY_TREES.push({
@@ -295,18 +221,13 @@ for (let x = 45; x < DRIVE.worldWidth; x += 120) {
   }
 }
 
-ROAD_SEGMENTS.forEach((road, roadIndex) => {
-  const length = Math.hypot(road.x2 - road.x1, road.y2 - road.y1);
-  let side = roadIndex % 2 ? 1 : -1;
-  for (let along = 120 * WORLD_SCALE; along < length - 100 * WORLD_SCALE; along += 300 * WORLD_SCALE) {
-    const point = roadPoint(road, along, side * DRIVE.roadWidth * 0.72);
-    side *= -1;
-    if (ROAD_INTERSECTIONS.some((intersection) => distance(point, intersection) < DRIVE.roadWidth * 1.3)) continue;
-    if (BUILDINGS.some((building) => point.x > building.x - 24 && point.x < building.x + building.w + 24
-      && point.y > building.y - 24 && point.y < building.y + building.d + 24)) continue;
-    SCENERY_STREETLIGHTS.push({ ...point, height: 72 * WORLD_SCALE });
+for (const {line} of lanes) {
+  for (let i=4;i<line.length;i+=6) {
+    const point=offset(line[i],i%12===4?151:-151);
+    if (!reserved(point.x,point.y) && !ROAD_INTERSECTIONS.some(j=>distance(point,j)<240))
+      SCENERY_STREETLIGHTS.push({...point,height:90});
   }
-});
+}
 
 const SCENE_STRUCTURES = [
   ...BUILDINGS.map((building) => ({
@@ -360,77 +281,17 @@ function awardSticker(id) {
 }
 
 function exhibitWorldPoint(exhibit) {
-  const road = ROAD_SEGMENTS.find((segment) => segment.id === exhibit.roadId);
-  if (!road) return null;
-  const dx = road.x2 - road.x1;
-  const dy = road.y2 - road.y1;
-  const length = Math.hypot(dx, dy);
-  const along = (exhibit.x - road.x1) * (dx / length) + (exhibit.y - road.y1) * (dy / length);
-  return roadPoint(road, along, exhibit.side * DRIVE.exhibitOffset);
+  return {x:exhibit.signX, y:exhibit.signY};
 }
 
-function checkpointParkingSpot(district) {
-  const road = ROAD_SEGMENTS.find((segment) => (
-    segment.id === district.id || segment.id.startsWith(`${district.id}-`)
-  ));
-  if (!road) return { ...district, parkingRoad: null, parkingAlong: 0, parkingSide: 1 };
-  const dx = road.x2 - road.x1;
-  const dy = road.y2 - road.y1;
-  const length = Math.hypot(dx, dy);
-  const along = clamp(
-    (district.x - road.x1) * (dx / length) + (district.y - road.y1) * (dy / length),
-    0,
-    length,
-  );
-  const side = CHECKPOINT_PARKING_SIDES[district.id] ?? 1;
-  const spot = roadPoint(road, along, side * PARKING_BAY.offset);
-  return {
-    ...district,
-    ...spot,
-    parkingRoad: road,
-    parkingAlong: along,
-    parkingSide: side,
-  };
-}
-
-const SCENE_EXHIBITS = exhibits
-  .map((exhibit) => ({ exhibit, position: exhibitWorldPoint(exhibit), depth: 0 }))
-  .filter(({ position }) => position);
-const SCENE_DESTINATIONS = SCENE_EXHIBITS.map(({ exhibit, position }) => ({
-  ...exhibit,
-  ...position,
-  targetType: "exhibit",
-}));
-const SCENE_HIGHLIGHTS = HIGHLIGHT_ORDER
-  .map((id) => {
-    const exhibit = SCENE_DESTINATIONS.find((destination) => destination.id === id);
-    if (!exhibit) return null;
-    const road = ROAD_SEGMENTS.find((segment) => segment.id === exhibit.roadId);
-    if (!road) return null;
-    const dx = road.x2 - road.x1;
-    const dy = road.y2 - road.y1;
-    const length = Math.hypot(dx, dy);
-    const along = clamp(
-      (exhibit.x - road.x1) * (dx / length) + (exhibit.y - road.y1) * (dy / length),
-      0,
-      length,
-    );
-    const parking = roadPoint(road, along, exhibit.side * PARKING_BAY.offset);
-    return {
-      ...exhibit,
-      ...parking,
-      shortTitle: exhibit.title,
-      targetType: "highlight",
-      parkingRoad: road,
-      parkingAlong: along,
-      parkingSide: exhibit.side,
-    };
-  })
-  .filter(Boolean);
-const SCENE_CHECKPOINTS = districts.map((district) => ({
-  ...checkpointParkingSpot(district),
-  targetType: "checkpoint",
-}));
+const SCENE_EXHIBITS = exhibits.map(exhibit => ({exhibit,position:exhibitWorldPoint(exhibit)}));
+const SCENE_DESTINATIONS = exhibits.map(exhibit=>({...exhibit,...exhibitWorldPoint(exhibit),targetType:"exhibit"}));
+const SCENE_HIGHLIGHTS = HIGHLIGHT_ORDER.map(id=>({...parking(exhibits.find(p=>p.id===id)),targetType:"highlight"}));
+const SCENE_CHECKPOINTS = districts.map(district=>({...parking(district),targetType:"checkpoint"}));
+const FREE_STOPS = [
+  ...exhibits.map(p=>({...parking(p),targetType:"exhibit"})),
+  ...SCENE_CHECKPOINTS.map(p=>({...p,targetType:"district"})),
+];
 const SCENE_WORLD_OBJECTS = [
   ...SCENE_STRUCTURES,
   ...SCENERY_TREES.map((tree) => ({
@@ -440,14 +301,6 @@ const SCENE_WORLD_OBJECTS = [
     y: tree.y,
     depth: 0,
   })),
-  ...ROUTE_SIGNS.flatMap((sign) => {
-    const road = ROAD_SEGMENTS.find((segment) => segment.id === sign.roadId);
-    if (!road) return [];
-    const destination = districts.find((district) => district.id === road.id || road.id.startsWith(`${district.id}-`));
-    if (!destination) return [];
-    const point = roadPoint(road, sign.along, sign.side * DRIVE.roadWidth * 0.78);
-    return [{ kind: "route-sign", item: { sign, destination }, ...point, depth: 0 }];
-  }),
   ...SCENE_EXHIBITS.map((entry) => ({
     kind: "exhibit",
     item: entry,
@@ -476,7 +329,7 @@ function renderExperience() {
     logo.setAttribute("role", "img");
     logo.setAttribute("aria-label", `${item.organization} mark`);
     logo.style.setProperty("--brand-color", item.brandColor);
-    meta.append(logo);
+    meta.append(item.id === "togetherwork" ? brand("togetherwork") : logo);
     meta.append(element("time", "", item.dates));
     if (item.location) meta.append(element("span", "", item.location));
     const main = element("div", "experience-main");
@@ -495,6 +348,7 @@ function renderEducation() {
   const list = document.querySelector("#educationList");
   education.forEach((item) => {
     const card = element("article", "education-card");
+    card.append(brand(item.id === "launchcode" ? "launchcode" : "ut"));
     card.append(
       element("time", "", item.dates),
       element("h3", "", item.institution),
@@ -636,6 +490,7 @@ function openDialog(contentId, title, render, route = contentId) {
   dialogKicker.textContent = `${String(districts.find((item) => item.id === contentId)?.number ?? "00")} / ${contentId.toUpperCase()}`;
   dialogContent.replaceChildren();
   render(dialogContent);
+  decorateStop(dialog, dialogContent, route?.split("/").at(-1) || contentId);
   dialogContent.scrollTop = 0;
   if (!dialog.open) dialog.showModal();
   if (!reducedMotion.matches) animate(dialogContent, { opacity: [0, 1], y: [10, 0] }, { duration: .23 });
@@ -688,6 +543,7 @@ function appendDialogActions(container, actions) {
 
 function renderProjectDetail(container, project) {
   appendHeading(container, `${project.category} / PROJECT`, project.title, project.summary);
+  if (project.id === "grid-f1-racing") gridMedia(container, reducedMotion.matches);
   if (project.demo) {
     appendDialogActions(container, [
       { kind: "link", href: project.demo, label: project.demoLabel },
@@ -844,7 +700,7 @@ function openSection(sectionId, route = sectionId) {
 
   if (sectionId === "experience") {
     openDialog(sectionId, "Experience", (container) => {
-      appendHeading(container, "EXPERIENCE HIGHWAY", "Experience", "Professional roles recorded in the supplied master resume.");
+      appendHeading(container, "EXPERIENCE HIGHWAY", "Experience", "Product reporting, applied research, stadium operations and data engineering.");
       experience.forEach((item) => {
         const entry = element("div", "dialog-entry");
         entry.append(element("h3", "", item.organization));
@@ -861,15 +717,18 @@ function openSection(sectionId, route = sectionId) {
 
   if (sectionId === "education") {
     openDialog(sectionId, "Education", (container) => {
-      appendHeading(container, "EDUCATION AVENUE", "Education", "Two distinct degrees at The University of Texas at Austin.");
+      appendHeading(container, "EDUCATION AVENUE", "Education", "Economics, Computational Engineering and Data Science at UT Austin, plus software development at LaunchCode.");
       education.forEach((item) => {
         const entry = element("div", "dialog-entry");
+        if (item.id === "launchcode") entry.append(brand("launchcode"));
         entry.append(element("h3", "", item.credential));
         entry.append(element("p", "dialog-subtitle", `${item.institution} · ${item.dates}`));
         entry.append(element("p", "", item.note));
         container.append(entry);
       });
-      container.append(element("p", "dialog-note", "LaunchCode appears in the original portfolio concept, but the supplied education records do not establish a program or credential."));
+      const seeFuel = element("button", "fuel-link", "Open FuelLog ↗");
+      seeFuel.addEventListener("click", () => openProject("fuellog"));
+      container.append(seeFuel);
       appendDialogActions(container, [{ kind: "drive" }]);
     });
     return;
@@ -924,7 +783,7 @@ function openSection(sectionId, route = sectionId) {
         ["W / ↑", "Accelerate"],
         ["S / ↓", "Brake, then reverse"],
         ["A / ← · D / →", "Steer"],
-        ["Shift", "About 8 seconds of boost from full charge; it refills when released"],
+        ["Shift", "Unlock boost at the GRID garage. Hold Shift for up to eight seconds, then release to recharge."],
         ["Hold Space + steer", "Drift through turns and leave tire smoke"],
         ["E / Enter", "Open a nearby checkpoint or exhibit"],
         ["Checkpoints", "Collect a career sticker; role billboards have their own rewards"],
@@ -961,11 +820,14 @@ function restoreDialogOrigin(origin) {
 
 function closeDialog({ fromHistory = false, restoreOrigin = false } = {}) {
   if (!game.dialogOpen) return;
+  dialogContent.querySelector("video")?.pause();
   const origin = game.dialogOrigin;
   if (!fromHistory && game.dialogHistoryEntry) {
     history.back();
     return;
   }
+  // The native close event is queued and could clear the next driving input.
+  clearInput();
   game.dialogOpen = false;
   if (dialog.open) dialog.close();
   game.dialogHistoryEntry = false;
@@ -1036,8 +898,9 @@ function resumeCheckpointRoute() {
 }
 
 function resetCar() {
-  game.car.x = 780 * WORLD_SCALE;
-  game.car.y = 510 * WORLD_SCALE;
+  game.completedStop = null;
+  game.car.x = start.x;
+  game.car.y = start.y;
   game.car.heading = game.routeMode === "highlights" ? Math.PI : 0;
   if (game.routeMode === "highlights") game.car.y -= PARKING_BAY.offset;
   game.car.speed = 0;
@@ -1047,7 +910,7 @@ function resetCar() {
   game.car.visualPitch = 0;
   game.car.driftAngle = 0;
   game.car.boosting = false;
-  game.boostCharge = 100;
+  game.boostCharge = game.boostUnlocked ? 100 : 0;
   game.car.braking = false;
   game.stuckTimer = 0;
   game.effects.length = 0;
@@ -1098,10 +961,10 @@ function updateCar(dt) {
   const controls = readControls();
   const car = game.car;
   const onRoad = ROAD_SEGMENTS.some((segment) => distanceToSegment(car.x, car.y, segment) < DRIVE.roadWidth * 0.57);
-  const boosting = controls.boost && !controls.brake && game.boostCharge > 0 && car.speed >= 0;
+  const boosting = game.boostUnlocked && controls.boost && !controls.brake && game.boostCharge > 0 && car.speed >= 0;
   car.boosting = boosting;
   if (boosting) game.boostCharge = Math.max(0, game.boostCharge - DRIVE.boostDrain * dt);
-  else game.boostCharge = Math.min(100, game.boostCharge + DRIVE.boostRecharge * dt);
+  else if (game.boostUnlocked) game.boostCharge = Math.min(100, game.boostCharge + DRIVE.boostRecharge * dt);
   const limit = (onRoad ? DRIVE.maxForwardSpeed : DRIVE.maxForwardSpeed * DRIVE.offRoadSpeedRatio)
     * (boosting ? DRIVE.boostSpeedMultiplier : 1);
   const reverseLimit = onRoad ? DRIVE.maxReverseSpeed : DRIVE.maxReverseSpeed * DRIVE.offRoadSpeedRatio;
@@ -1183,6 +1046,7 @@ function updateCar(dt) {
 
 function collidingBuildings(x, y) {
   const radius = 13 * WORLD_SCALE;
+  if (inLake(x,y,radius) || (x>4210 && x<4990 && y>260 && y<711)) return true;
   for (const building of BUILDINGS) {
     const closestX = clamp(x, building.x, building.x + building.w);
     const closestY = clamp(y, building.y, building.y + building.d);
@@ -1281,10 +1145,14 @@ function updateInteraction() {
       }
     }
   }
+  if (game.completedStop && distance(game.car, game.completedStop) > DRIVE.interactionExitRadius) game.completedStop = null;
   if (game.routeMode !== "highlights" || !checkpoint) {
-    for (const destination of SCENE_DESTINATIONS) consider(destination);
+    for (const destination of FREE_STOPS) {
+      if (destination.id !== checkpoint?.id && destination.id !== game.completedStop?.id) consider(destination);
+    }
   }
   const next = closest && Math.abs(game.car.speed) < DRIVE.interactionSpeed ? closest : null;
+  driveView.classList.toggle("parked",!!next);
   if (game.activePrompt === next && document.querySelector("#interactionPrompt").hidden === !next) return;
   game.activePrompt = next;
   const prompt = document.querySelector("#interactionPrompt");
@@ -1296,9 +1164,11 @@ function updateInteraction() {
     document.querySelector("#promptHint").textContent = isMobile.matches
       ? ["checkpoint", "highlight"].includes(next.targetType) ? "Tap Explore to view this stop" : "Tap Open"
       : ["checkpoint", "highlight"].includes(next.targetType) ? "Press E or Enter to view this stop" : "Press E or Enter to open";
-    document.querySelector("#promptOpen").innerHTML = ["checkpoint", "highlight"].includes(next.targetType)
+    document.querySelector("#promptOpen").innerHTML = next.id==="grid-f1-racing"&&!game.boostUnlocked
+      ? "ENTER GARAGE →" : ["checkpoint", "highlight"].includes(next.targetType)
       ? 'EXPLORE <span aria-hidden="true">↗</span>'
       : 'OPEN <span aria-hidden="true">↗</span>';
+    if(next.id==="grid-f1-racing"&&!game.boostUnlocked) document.querySelector("#promptHint").textContent=isMobile.matches?"Unlock boost":"Press E to unlock boost";
     if (game.previousPrompt !== next.id) {
       announce(isMobile.matches
         ? `Parked at ${next.shortTitle ?? next.title}. Tap to explore.`
@@ -1312,9 +1182,14 @@ function updateInteraction() {
 
 function openActivePrompt() {
   if (!game.activePrompt) return;
+  if (game.activePrompt.id === "grid-f1-racing" && !game.boostUnlocked) {
+    enterGarage();
+    return;
+  }
   if (game.activePrompt.targetType === "highlight") {
     const exhibit = game.activePrompt;
     game.highlightIndex += 1;
+    game.completedStop = exhibit;
     game.activePrompt = null;
     document.querySelector("#interactionPrompt").hidden = true;
     game.previousPrompt = null;
@@ -1327,6 +1202,7 @@ function openActivePrompt() {
     const checkpoint = game.activePrompt;
     const completedNumber = game.checkpointIndex + 1;
     game.checkpointIndex += 1;
+    game.completedStop = checkpoint;
     game.completedCheckpoints.add(checkpoint.id);
     safeStorage.set(CHECKPOINT_STORAGE_KEY, [...game.completedCheckpoints].join(","));
     awardSticker(checkpoint.id === "experience" ? "togetherwork" : checkpoint.id);
@@ -1368,13 +1244,13 @@ function updateCheckpointNavigation() {
   if (!panel) return;
   if (!game.driving || game.routeMode === "free") {
     panel.hidden = true;
-    document.querySelector("#routeMiniMap").hidden = true;
+    document.querySelector("#routeMiniMap").hidden = !game.driving;
     return;
   }
   panel.hidden = false;
   const isHighlights = game.routeMode === "highlights";
   const miniMap = document.querySelector("#routeMiniMap");
-  miniMap.hidden = !isHighlights;
+  miniMap.hidden = false;
   document.querySelector("#quickJump").hidden = !isHighlights || !getNextCheckpoint();
   const checkpoint = getNextCheckpoint();
   const progress = document.querySelector("#checkpointProgress");
@@ -1399,9 +1275,10 @@ function updateCheckpointNavigation() {
   }
   arrow.hidden = false;
   name.textContent = checkpoint.title;
-  const deltaX = checkpoint.x - game.car.x;
-  const deltaY = checkpoint.y - game.car.y;
-  const remaining = Math.hypot(deltaX, deltaY);
+  const cue = isHighlights && tourCue(game.car,checkpoint);
+  const deltaX = (cue || checkpoint).x - game.car.x;
+  const deltaY = (cue || checkpoint).y - game.car.y;
+  const remaining = cue?.remaining ?? Math.hypot(deltaX, deltaY);
   const bearing = Math.atan2(deltaY, deltaX);
   const relativeBearing = Math.atan2(
     Math.sin(bearing - game.car.heading),
@@ -1869,6 +1746,7 @@ function drawWorld() {
   }
   SCENE_WORLD_OBJECTS.sort(compareSceneDepth);
   for (const object of SCENE_WORLD_OBJECTS) {
+    if (object.depth < -400 || object.depth > RENDER_DISTANCE || Math.hypot(object.x-game.car.x,object.y-game.car.y) > RENDER_DISTANCE) continue;
     if (object.kind === "building") drawBuilding(object.item);
     else if (object.kind === "stadium") drawStadiumPerspective();
     else if (object.kind === "fountain") drawFountainPerspective();
@@ -2053,10 +1931,10 @@ function roadPoint(segment, along, offset = 0) {
 function drawRoadRibbon(segment, halfWidth, color) {
   const length = Math.hypot(segment.x2 - segment.x1, segment.y2 - segment.y1);
   const polygon = [
-    roadPoint(segment, 0, -halfWidth),
-    roadPoint(segment, length, -halfWidth),
-    roadPoint(segment, length, halfWidth),
-    roadPoint(segment, 0, halfWidth),
+    roadPoint(segment, -12, -halfWidth),
+    roadPoint(segment, length+12, -halfWidth),
+    roadPoint(segment, length+12, halfWidth),
+    roadPoint(segment, -12, halfWidth),
   ];
   const points = projectClippedGroundPolygon(polygon);
   if (!points) return;
@@ -2176,30 +2054,7 @@ function drawRoads() {
   for (const segment of ROAD_SEGMENTS) drawRoadRibbon(segment, DRIVE.roadWidth * .465, "#373e43");
   drawRoadIntersections();
   drawRoadMarkings();
-  if (game.atmosphere === "golden-hour") drawRoadReflections();
-  context.restore();
-}
 
-function drawRoadReflections() {
-  const road = ROAD_SEGMENTS.find((segment) => segment.id === "projects");
-  if (!road) return;
-  context.save();
-  context.lineCap = "round";
-  for (let along = 110 * WORLD_SCALE; along < 760 * WORLD_SCALE; along += 145 * WORLD_SCALE) {
-    const center = roadPoint(road, along);
-    const points = projectWorldLine(
-      { x: center.x - 18 * WORLD_SCALE, y: center.y - DRIVE.roadWidth * .17 },
-      { x: center.x + 18 * WORLD_SCALE, y: center.y - DRIVE.roadWidth * .17 },
-      DRIVE.roadWidth * .3,
-    );
-    if (!points) continue;
-    context.strokeStyle = "rgba(245, 186, 117, .11)";
-    context.lineWidth = clamp((points[0].scale + points[1].scale) * 5, .5, 3.5);
-    context.beginPath();
-    context.moveTo(points[0].x, points[0].y);
-    context.lineTo(points[1].x, points[1].y);
-    context.stroke();
-  }
   context.restore();
 }
 
@@ -4114,13 +3969,12 @@ function reportFrameError(error) {
 
 function updateMiniMap() {
   const car = document.querySelector("#miniMapCar");
-  if (!car || game.routeMode !== "highlights") return;
+  if (!car) return;
   document.querySelectorAll(".mini-stop").forEach((stop, index) => {
-    stop.classList.toggle("is-next", index === game.highlightIndex);
+    stop.classList.toggle("is-next", game.routeMode === "highlights" && index === game.highlightIndex);
     stop.classList.toggle("is-visited", index < game.highlightIndex);
   });
-  car.setAttribute("cx", String(8 + (game.car.x / DRIVE.worldWidth) * 104));
-  car.setAttribute("cy", String(7 + (game.car.y / DRIVE.worldHeight) * 64));
+  positionOnMap(game.car);
 }
 
 function updateEngineAudio() {
@@ -4212,6 +4066,15 @@ function frame(timestamp) {
         }
       }
     }
+    if (game.garage) {
+      game.garage.elapsed += Math.min(.5,frameDuration/1000);
+      const t=game.garage.elapsed;
+      document.querySelector("#garagePhase").textContent = t<1.5 ? "Entering the GRID garage" : t<3.7 ? "Rotating the car" : t<5.5 ? "Fitting the booster" : "Boost unlocked";
+      document.querySelector("#garageProgress").style.transform = `scaleX(${Math.min(1,t/6.8)})`;
+      render();
+      if (t>=6.8) finishGarage();
+      return;
+    }
     if (game.driving && !game.dialogOpen && portfolioView.hidden) {
       game.accumulator += elapsed;
       game.renderElapsed += elapsed * 1000;
@@ -4228,7 +4091,7 @@ function frame(timestamp) {
         game.lastHudUpdate = timestamp;
         document.querySelector("#speedValue").textContent = String(Math.round(Math.abs(game.car.speed) * .36)).padStart(3, "0");
         const boostPercent = Math.round(game.boostCharge);
-        document.querySelector("#boostValue").textContent = `${boostPercent}%`;
+        document.querySelector("#boostValue").textContent = game.boostUnlocked ? `${boostPercent}%` : "LOCKED";
         document.querySelector("#boostFill").style.width = `${boostPercent}%`;
         document.querySelector("#boostFill").classList.toggle("is-depleted", boostPercent === 0);
         updateEngineAudio();
@@ -4245,7 +4108,7 @@ function frame(timestamp) {
         game.district = nearestRange < DRIVE.interactionExitRadius * 1.7 ? nearestDistrict : null;
         const nearestRoad = ROAD_SEGMENTS.reduce((best, road) =>
           distanceToSegment(game.car.x, game.car.y, road) < distanceToSegment(game.car.x, game.car.y, best) ? road : best);
-        document.querySelector("#currentDistrict").textContent = game.district?.shortTitle.toUpperCase() ?? nearestRoad.name;
+        document.querySelector("#currentDistrict").textContent = distance(game.car,start)<155 ? "WELCOME PLAZA" : game.district?.shortTitle.toUpperCase() ?? nearestRoad.name;
         if (!game.frameError) {
           document.querySelector("#drivingStatus").textContent = game.district ? `EXPLORING ${game.district.shortTitle.toUpperCase()}` : "CRUISING PORTFOLIO DRIVE";
         }
@@ -4280,6 +4143,7 @@ function setDriving(active, routeMode = game.routeMode) {
     game.highlightIndex = 0;
   }
   game.driving = active;
+  driveView.classList.remove("parked");
   game.routeMode = routeMode;
   document.body.classList.toggle("drive-mode", active);
   driveView.classList.toggle("is-driving", active);
@@ -4307,8 +4171,8 @@ function setDriving(active, routeMode = game.routeMode) {
     game.renderElapsed = 0;
     driveView.focus({ preventScroll: true });
     announce(isMobile.matches
-      ? "Driving started. Use the on-screen controls. Boost while moving; hold drift and steer."
-      : "Driving started. Use WASD to drive, Shift to boost, and Space plus steering to drift.");
+      ? "Driving started. Use the on-screen controls. Visit GRID to unlock boost. Hold drift and steer."
+      : "Driving started. Use WASD to drive, Space plus steering to drift. Visit GRID to unlock boost.");
   }
 }
 
@@ -4338,6 +4202,15 @@ function handleKeyDown(event) {
   if (key === "escape" && game.dialogOpen && !event.repeat) {
     event.preventDefault();
     closeDialog();
+    return;
+  }
+  if (key === "escape" && !mapLegend.hidden && !game.dialogOpen) {
+    document.querySelector("#sceneMapToggle").click();
+    driveView.focus({preventScroll:true});
+    return;
+  }
+  if (game.garage) {
+    if (key === "escape") finishGarage();
     return;
   }
   if (!game.driving || game.dialogOpen || !portfolioView.hidden || !gameSurfaceFocused) return;
@@ -4440,7 +4313,62 @@ function handleRoute() {
   }, null);
 }
 
+function parkAt(stop) {
+  resetCar();
+  game.car.x = game.camera.x = game.previousCamera.x = stop.x;
+  game.car.y = game.camera.y = game.previousCamera.y = stop.y;
+  game.car.heading = game.camera.heading = game.previousCamera.heading = stop.heading;
+  updateInteraction();
+  updateCheckpointNavigation();
+  updateMiniMap();
+  driveView.focus({preventScroll:true});
+  render();
+}
+
+function updateBoost() {
+  const enabled=game.boostUnlocked;
+  const button=document.querySelector('[data-control="boost"]');
+  button.disabled=!enabled;
+  button.title=enabled?"Hold for boost":"Visit the GRID garage to unlock boost";
+  button.setAttribute("aria-label",button.title);
+  document.querySelector("#boostValue").textContent=enabled?"100%":"LOCKED";
+  document.querySelector("#boostFill").style.width=enabled?"100%":"0%";
+  document.querySelector("#boostHint").textContent=enabled?"SHIFT · boost":"GRID · unlock boost";
+}
+
+function enterGarage() {
+  clearInput();
+  game.car.speed=0;
+  game.garage={elapsed:0};
+  document.querySelector("#garagePhase").textContent="Entering the GRID garage";
+  const stage=document.querySelector("#garageStage");
+  stage.hidden=false;
+  driveView.classList.add("in-garage");
+  document.querySelector(".topbar").inert=true;
+  document.querySelector("#skipGarage").focus();
+  if (!city || reducedMotion.matches) finishGarage();
+}
+
+function finishGarage() {
+  if (!game.garage) return;
+  game.garage=null;
+  game.boostUnlocked=true;
+  game.boostCharge=100;
+  updateBoost();
+  document.querySelector("#garageStage").hidden=true;
+  document.querySelector(".topbar").inert=false;
+  driveView.classList.remove("in-garage");
+  driveView.focus({preventScroll:true});
+  render();
+  openActivePrompt();
+  const reward=element("div","boost-reward");
+  reward.append(element("strong","","Boost unlocked"),element("span","",isMobile.matches?"Hold B to reach the next stop faster.":"Hold Shift to reach the next stop faster."));
+  dialogContent.prepend(reward);
+  announce(reward.textContent);
+}
+
 function installEvents() {
+  document.querySelector("#skipGarage").addEventListener("click",finishGarage);
   const strip = document.querySelector(".launch-strip");
   HIGHLIGHT_ORDER.forEach((id, index) => {
     const button = element("button", "");
@@ -4486,6 +4414,7 @@ function installEvents() {
   document.querySelector("#sceneMapToggle").addEventListener("click", (event) => {
     mapLegend.hidden = !mapLegend.hidden;
     mapLegend.classList.toggle("is-open", !mapLegend.hidden);
+    if (!mapLegend.hidden) mapLegend.scrollTop = 0;
     event.currentTarget.setAttribute("aria-expanded", String(!mapLegend.hidden));
     announce(mapLegend.hidden ? "Destinations hidden" : "Destinations shown");
   });
@@ -4494,14 +4423,7 @@ function installEvents() {
     const exhibit = getNextCheckpoint();
     if (!exhibit?.contentId) return;
     if (game.activePrompt?.id === exhibit.id) return openActivePrompt();
-    resetCar();
-    game.car.x = game.camera.x = game.previousCamera.x = exhibit.x;
-    game.car.y = game.camera.y = game.previousCamera.y = exhibit.y;
-    game.car.heading = game.camera.heading = game.previousCamera.heading = Math.PI;
-    updateInteraction();
-    updateCheckpointNavigation();
-    driveView.focus({ preventScroll: true });
-    render();
+    parkAt(exhibit);
   });
   document.querySelector("#startHighlights").addEventListener("click", () => {
     game.highlightIndex = 0;
@@ -4538,10 +4460,6 @@ function installEvents() {
   });
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) closeDialog();
-  });
-  dialog.addEventListener("close", () => {
-    game.dialogOpen = false;
-    clearInput();
   });
   document.querySelectorAll("[data-open-section]").forEach((button) => {
     button.addEventListener("click", () => openSection(button.dataset.openSection));
@@ -4630,6 +4548,12 @@ function initialize() {
   });
   if (game.earnedStickers.size) safeStorage.set(STICKER_STORAGE_KEY, [...game.earnedStickers].join(","));
   getNextCheckpoint();
+  setupAtlas(SCENE_HIGHLIGHTS, FREE_STOPS, (stop) => {
+    mapLegend.classList.remove("is-open");
+    setDriving(true, "free");
+    parkAt(stop);
+  });
+  updateBoost();
   hydratePortfolioCopy();
   configureTouchControls();
   installEvents();

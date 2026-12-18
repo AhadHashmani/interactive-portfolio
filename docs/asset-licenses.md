@@ -1,6 +1,10 @@
 # Asset credits
 
-The skyline, city, signs, employer identifiers and interface are original illustrations. The wordmarks are stylized portfolio identifiers. No official team livery or game assets were used.
+The skyline, city geometry, garage, sculpture and interface illustrations were built for this portfolio. No official team livery is included.
+
+The [UT Austin](https://www.utexas.edu/themes/coresite/coretheme/images/logo.svg), [Togetherwork](https://www.togetherwork.com/wp-content/uploads/2026/08/togetherwork_logo_main.svg) and [LaunchCode](https://www.launchcode.org/dist/images/logo/logo-launchcode.svg) logos in `public/brands/` identify the institutions and employer. These trademarks belong to their respective owners. No endorsement is implied.
+
+Ahad provided the silent demo, cover and four screenshots in `public/grid/` from the GRID media kit. The recording shows the app in use. The playable version is linked separately.
 
 The vehicle, rigid-body effect and WebGL effect adapter in `src/grid/` were adapted from Ahad Hashmani’s local [GRID project](https://github.com/AhadHashmani/grid-f1-racing). The poster and social preview are renders of this portfolio. Confirm reuse rights before redistributing the owner’s original work outside this portfolio.
 

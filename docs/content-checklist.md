@@ -18,7 +18,8 @@
 ## Content included
 
 - Five professional roles, with reported employment metrics qualified in the copy.
-- Two UT Austin degrees, with the graduate expected-completion date and undergraduate GPA kept distinct.
+- UT Austin economics and graduate data science records, with Computational Engineering and Data Science included in the undergraduate notes.
+- LaunchCode Unit 1 coursework and its FuelLog project. No additional degree or certification is claimed.
 - Eight leadership, service, and activity records in a separate community section.
 - All 23 project records, including in-progress concepts, coursework, forks, and items needing more detail.
 - Resume-listed skills grouped without numeric proficiency claims.

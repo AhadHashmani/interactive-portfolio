@@ -1,0 +1,425 @@
+#driveView .mini-road {
+  stroke-width: 3.1;
+  stroke: #9ca4ad;
+  opacity: 0.6;
+}
+#driveView .mini-road-edge {
+  stroke-width: 0.65;
+  stroke-dasharray: none;
+  stroke: #f4ebdb;
+}
+#driveView .mini-car {
+  stroke: #101522;
+  stroke-width: 1;
+  fill: #fff;
+}
+#driveView .map-legend.is-open {
+  max-height: calc(100% - 158px);
+  overflow-y: auto;
+  width: min(365px, calc(100% - 24px));
+  padding: 16px;
+  scrollbar-width: thin;
+}
+#places {
+  margin: 6px 0 14px;
+}
+#driveView #places button {
+  border-bottom: 1px solid #ffffff0f;
+  border-radius: 0;
+  font-size: 14px;
+  min-height: 42px;
+}
+#driveView #places button .legend-index {
+  color: #ff965f;
+  font-size: 10px;
+}
+#driveView #places button:hover {
+  background: #ffffff0a;
+}
+#driveView .hud-boost {
+  min-width: 86px;
+}
+#driveView [data-control="boost"]:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+#driveView.in-garage > :not(#city, #garageStage),
+body:has(.in-garage) .topbar {
+  display: none !important;
+}
+#garageStage {
+  position: absolute;
+  z-index: 15;
+  inset: 0;
+  box-shadow:
+    inset 0 70px 100px #080e1985,
+    inset 0 -100px 110px #050815b0;
+  pointer-events: auto;
+}
+.garage-titles {
+  position: absolute;
+  left: 6%;
+  bottom: 8%;
+  display: grid;
+  gap: 10px;
+}
+.garage-titles span {
+  font: 600 13px var(--mono);
+  color: #71fff0;
+  letter-spacing: 0.13em;
+}
+.garage-titles strong {
+  font: var(--race);
+  font-size: clamp(32px, 5vw, 76px);
+  text-transform: uppercase;
+  color: white;
+}
+#garageProgress {
+  height: 4px;
+  background: #ff532b;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+#skipGarage,
+.fuel-link {
+  border: 1px solid #fff5;
+  background: #121825e8;
+  color: #fff;
+  padding: 12px 17px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+#skipGarage {
+  position: absolute;
+  right: 4%;
+  top: 5%;
+}
+.stop-brand {
+  background: #fff;
+  border-radius: 8px;
+  width: 170px;
+  max-width: 100%;
+  height: 63px;
+  object-fit: contain;
+  padding: 12px;
+}
+.education-card .stop-brand {
+  display: block;
+  margin: 0 0 18px;
+}
+.education-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+}
+#contentDialog {
+  --lime: var(--stop);
+  background: #101521;
+  max-width: 810px;
+  width: min(810px, 94vw);
+  border-color: color-mix(in srgb, var(--stop) 35%, transparent);
+}
+#contentDialog .dialog-top {
+  height: 52px;
+  background: #111621;
+}
+#contentDialog .dialog-kicker {
+  color: var(--stop);
+}
+#contentDialog .dialog-content {
+  padding: 25px clamp(20px, 4vw, 40px) 35px;
+  background: radial-gradient(
+    ellipse at 100% 0%,
+    color-mix(in srgb, var(--stop) 11%, transparent),
+    transparent 60%
+  );
+}
+.stop-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: -25px clamp(-40px, -4vw, -20px) 20px;
+  padding: 34px clamp(20px, 4vw, 40px);
+  min-height: 144px;
+  background: linear-gradient(115deg, #101521 18%, color-mix(in srgb, var(--stop) 20%, #101521));
+  border-bottom: 1px solid color-mix(in srgb, var(--stop) 50%, transparent);
+}
+#contentDialog .stop-hero h2 {
+  max-width: 72%;
+  margin-bottom: 0;
+  color: #fff;
+  letter-spacing: -0.045em;
+  font-size: clamp(28px, 3.4vw, 45px);
+  text-wrap: balance;
+}
+.stop-hero .stop-brand {
+  position: absolute;
+  right: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30%;
+  height: 80px;
+}
+.stop-illustration {
+  color: var(--stop);
+  position: absolute;
+  right: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32%;
+  opacity: 0.77;
+  z-index: -1;
+}
+#contentDialog[data-scene="grid"] .stop-hero {
+  background: linear-gradient(115deg, #11161e 50%, #212830), #11161e;
+  min-height: unset;
+  padding-block: 22px;
+}
+#contentDialog[data-scene="grid"] h2 {
+  font: var(--race);
+  font-size: clamp(33px, 4vw, 58px);
+  max-width: 100%;
+  text-transform: uppercase;
+}
+#contentDialog[data-scene="grid"] .dialog-content {
+  background: #10151b;
+}
+#contentDialog[data-scene="court"] .stop-hero {
+  background:
+    linear-gradient(112deg, #251811 25%, transparent),
+    repeating-linear-gradient(0deg, #753819 0 23px, #8a4823 24px 25px);
+}
+#contentDialog[data-scene="water"] .stop-hero {
+  background: linear-gradient(120deg, #0b1929, #064759);
+}
+#contentDialog[data-scene="robot"] .stop-hero {
+  background:
+    linear-gradient(110deg, #171726 35%, transparent),
+    repeating-linear-gradient(45deg, #372944 0 14px, #2a233a 14px 28px);
+}
+#contentDialog[data-scene="ut"] .stop-hero {
+  background: linear-gradient(115deg, #76320b, #bf5700);
+}
+#contentDialog[data-scene="ut"] .eyebrow {
+  color: #fff4e5;
+}
+#contentDialog .boost-reward {
+  position: sticky;
+  top: -25px;
+  z-index: 2;
+  background: #73f4db;
+  color: #101c26;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 13px 18px;
+  margin: -25px clamp(-40px, -4vw, -20px) 25px;
+  font-size: 14px;
+}
+.boost-reward strong {
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.grid-chapters {
+  display: flex;
+  gap: 5px;
+  margin: 14px 0 9px;
+}
+.grid-chapters button {
+  background: #202a35;
+  color: #bbc9d6;
+  border: none;
+  flex: 1;
+  cursor: pointer;
+  padding: 10px 4px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.grid-chapters button[aria-pressed="true"] {
+  background: #df291f;
+  color: white;
+}
+.grid-movie,
+.grid-still {
+  width: 100%;
+  max-height: 46vh;
+  object-fit: contain;
+  background: #0c1117;
+}
+.grid-movie {
+  aspect-ratio: 16/9;
+}
+.grid-still {
+  max-height: 60vh;
+}
+@media (max-width: 700px) {
+  #driveView .map-legend.is-open {
+    top: 110px;
+    max-height: calc(100% - 125px);
+    right: 12px;
+    left: auto;
+  }
+  #driveView .hud-boost {
+    min-width: 74px;
+  }
+  #contentDialog .stop-hero h2 {
+    max-width: 100%;
+  }
+  .stop-hero {
+    padding: 24px 20px;
+    min-height: unset;
+  }
+  .stop-hero .stop-brand {
+    position: static;
+    transform: none;
+    margin-top: 12px;
+    width: 144px;
+    height: 51px;
+  }
+  .stop-illustration {
+    opacity: 0.3;
+    width: 48%;
+  }
+  #contentDialog .boost-reward {
+    font-size: 12px;
+  }
+  .grid-chapters button {
+    font-size: 11px;
+  }
+}
+#driveView.is-driving.parked
+  :is(
+    .drive-hud,
+    .route-minimap,
+    .sticker-shelf,
+    .drive-help,
+    .checkpoint-nav,
+    .camera-control,
+    .atmosphere-control
+  ) {
+  display: none;
+}
+#driveView.is-driving.parked .interaction-prompt {
+  bottom: 5%;
+  width: min(450px, 94vw);
+  box-shadow: 0 6px 26px #1116;
+}
+#driveView.is-driving.parked .scene-toolbar {
+  left: auto;
+  right: 4vw;
+}
+#driveView.is-driving.parked .map-legend {
+  z-index: 16;
+}
+#contentDialog[data-scene="grid"] {
+  max-height: 94svh;
+}
+#contentDialog[data-scene="grid"] .dialog-content {
+  max-height: calc(94svh - 52px);
+}
+#contentDialog[data-scene="grid"] .grid-movie {
+  aspect-ratio: 4/3;
+  display: block;
+  max-height: min(49svh, 520px);
+}
+#contentDialog[data-scene="grid"] .grid-movie[hidden] {
+  display: none;
+}
+#contentDialog[data-scene="grid"] .stop-hero {
+  padding-block: 16px;
+  margin-bottom: 12px;
+}
+#contentDialog[data-scene="grid"] .stop-hero h2 {
+  margin: 0;
+}
+#contentDialog[data-scene="grid"] .stop-hero .eyebrow {
+  display: none;
+}
+#contentDialog[data-scene="grid"] .boost-reward {
+  padding-block: 10px;
+}
+#driveView.in-garage #garageStage {
+  display: block;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #driveView.is-driving.parked .interaction-prompt {
+    bottom: 116px;
+  }
+  #driveView.is-driving.parked .interaction-prompt strong {
+    font-size: 12px;
+  }
+  #driveView.is-driving.parked #promptOpen {
+    font-size: 11px;
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #driveView.is-driving.parked .interaction-prompt {
+    bottom: 10px;
+    max-width: 42vw;
+  }
+  #driveView.is-driving.parked .scene-toolbar {
+    display: flex;
+    top: 65px;
+  }
+}
+#atlas {
+  position: relative;
+  background-color: #111923;
+  background-image:
+    linear-gradient(#b1c6ff09 1px, transparent 1px),
+    linear-gradient(90deg, #b1c6ff09 1px, transparent 1px);
+  background-size: 22px 22px;
+  border: 1px solid #ffffff19;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 12px 0 6px;
+}
+#atlas svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#driveView #atlas .atlas-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #10131f;
+  display: grid;
+  place-content: center;
+  grid-template-columns: none;
+  border-radius: 50%;
+  width: clamp(17px, 5.65vw, 21px);
+  height: auto;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  font: 700 10px var(--mono);
+  color: #111621;
+}
+#driveView #atlas .atlas-pin:is(.active, :hover, :focus-visible) {
+  outline: 2px solid #fff;
+  z-index: 1;
+}
+#driveView #places button .legend-index {
+  color: var(--route);
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #driveView.is-driving .scene-toolbar {
+    display: flex;
+    left: auto;
+  }
+  #driveView.is-driving
+    .scene-toolbar
+    :is(.camera-control, .atmosphere-control, #sceneHudToggle, #engineAudioToggle) {
+    display: none;
+  }
+  #driveView.is-driving .scene-toolbar {
+    top: 9px;
+    right: 190px;
+    bottom: auto;
+  }
+  #driveView.is-driving .map-legend.is-open {
+    top: 60px;
+    max-height: calc(100% - 70px);
+  }
+}

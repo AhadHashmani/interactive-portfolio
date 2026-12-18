@@ -1,4 +1,5 @@
 import * as T from "three";
+import { buildRoads, campus, stadiumDetails, waterfront, logoBoard, dunk } from "./landmarks.js";
 import { createF1CarMesh } from "./grid/CarMesh.ts";
 
 function paint(w, h, draw) {
@@ -144,56 +145,10 @@ export function buildDistricts(scene, layout, lights) {
     }
   });
   ground.wrapS = ground.wrapT = T.RepeatWrapping;
-  ground.repeat.set(36, 36);
-  const road = new T.Mesh(new T.PlaneGeometry(380, 380), new T.MeshLambertMaterial({ map: ground }));
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(148, 0, 99);
-  scene.add(road);
-  // Plazas between the intersecting roads. Leave the road surface continuous at junctions.
-  for (const [x, z, w, d] of [
-    [49, 26, 132, 90],
-    [222, 26, 160, 90],
-    [49, 164, 132, 133],
-    [222, 169, 160, 80],
-  ]) {
-    put(x, 0.04, z, w, 0.08, d, "#bd9d82");
-    put(x, 0.083, z, w - 7, 0.04, d - 7, "#768066");
-  }
-  const intersections = [
-    [128.7, 84.15],
-    [128.7, 115.5],
-  ];
-  for (const r of layout.roads) {
-    const alongX = r.y1 === r.y2;
-    const length = Math.hypot(r.x2 - r.x1, r.y2 - r.y1) / 10;
-    const line = (u, v, a, b, color, y = 0.026) =>
-      strip(
-        r.x1 / 10 + (alongX ? u : v),
-        y,
-        r.y1 / 10 + (alongX ? v : u),
-        alongX ? a : b,
-        0.018,
-        alongX ? b : a,
-        color,
-      );
-    for (let u = 1; u < length; u += 2) {
-      const x = r.x1 / 10 + (alongX ? u : 0),
-        z = r.y1 / 10 + (alongX ? 0 : u);
-      if (intersections.some(([a, b]) => Math.hypot(x - a, z - b) < 14)) continue;
-      for (const side of [-1, 1]) {
-        line(u, side * 0.2, 2.01, 0.12, "#ffbc5a");
-        line(u, side * 11.9, 2.01, 0.14, "#ffefd5");
-        line(u, side * 12.58, 2.01, 0.69, u % 4 === 1 ? "#fa633e" : "#ffefd5");
-        if (u % 6 === 1) line(u, side * 5.6, 2.45, 0.13, "#fff4dc");
-      }
-    }
-  }
-  for (const [x, z] of intersections)
-    for (let i = -5; i <= 5; i++)
-      for (const side of [-1, 1]) {
-        strip(x + side * 12.3, 0.041, z + i * 1.87, 2, 0.018, 0.83, "#e6d6bd");
-        strip(x + i * 1.87, 0.041, z + side * 12.3, 0.83, 0.018, 2, "#e6d6bd");
-      }
+  buildRoads(scene, ground, strip);
+  const kit = { put, strip, drum };
+  campus(scene, kit);
+  const waterTime = waterfront(scene, kit);
   // Individually scaled glass and terracotta buildings, colonnades and stepped roofs.
   const panes = paint(512, 512, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
@@ -235,9 +190,9 @@ export function buildDistricts(scene, layout, lights) {
   );
   for (let i = 0; i < 110; i++) {
     const a = i * 2.4,
-      r = 201 + random() * 49;
-    const x = 148 + Math.cos(a) * r,
-      z = 99 + Math.sin(a) * r,
+      r = 625 + random() * 59;
+    const x = 500 + Math.cos(a) * r,
+      z = 340 + Math.sin(a) * r,
       h = 16 + random() ** 2 * 68,
       b = 9 + random() * 16;
     put(x, h / 2, z, b, h, b, i % 3 ? "#81839b" : "#e09589", 0, boxGeo, glass);
@@ -245,6 +200,7 @@ export function buildDistricts(scene, layout, lights) {
     if (i % 3 === 0) put(x, h + 5, z, 0.22, 10, 0.22, "#483c58");
   }
   for (const { x, y, radius, variant } of layout.trees) {
+    if ((Math.abs(x - 4600) < 390 && y < 1750) || (Math.abs(x - 8500) < 550 && y < 3150)) continue;
     if (layout.exhibits.some((p) => Math.hypot(p.x - x, p.y - y) < 68)) continue;
     if (
       x > layout.stadium.x - 20 &&
@@ -272,6 +228,7 @@ export function buildDistricts(scene, layout, lights) {
     drum(a + 0.5, 0.135, b + 0.5, s * 0.93, 0.025, s * 0.7, "#525447");
   }
   for (const { x, y } of layout.lamps) {
+    if ((Math.abs(x - 4600) < 260 && y < 1750) || (Math.abs(x - 8500) < 370 && y < 3150)) continue;
     put(x / 10, 4, y / 10, 0.16, 8, 0.16, "#2e3245");
     put(x / 10, 8, y / 10, 2, 0.21, 0.5, "#373648");
     strip(x / 10, 7.85, y / 10, 1.9, 0.12, 0.45, "#fff1a3");
@@ -289,26 +246,14 @@ export function buildDistricts(scene, layout, lights) {
     put(x, 7, z, 0.5, 14, 0.65, "#e6d2bc", -a);
     if (i % 3 === 0) strip(x, 11, z, 0.58, 3, 0.72, "#ff9853", -a);
   }
-  for (const side of [-1, 1]) {
-    put(ax + side * 14, 13.4, az, 23, 0.8, 34, "#d5d3ce");
-    for (let i = -3; i <= 3; i++) put(ax + side * 14, 14, az + i * 5, 24, 0.64, 0.38, "#9095a1");
-    put(ax + side * 22, 14.8, az, 1.25, 2.6, 41, "#534d5d");
-    strip(ax + side * 22, 16.25, az, 1.18, 0.25, 41, "#fffbd3");
-  }
-  label(
-    ax,
-    8.6,
-    az + d / 20 + 2.9,
-    20,
-    signTexture("NRG STADIUM", "#ffba62", "HOUSTON  /  MATCH DAY", "26", "stadium"),
-  );
+  stadiumDetails(scene, ax, az, kit);
   const fx = layout.fountain.x / 10,
     fz = layout.fountain.y / 10;
   drum(fx, 0.42, fz, 11, 0.8, 11, "#e3c0a0");
   drum(fx, 0.86, fz, 10, 0.12, 10, "#65ccde");
   drum(fx, 2, fz, 0.9, 4, 0.9, "#e9d4ab");
   drum(fx, 3.5, fz, 4, 0.56, 4, "#68bfc9");
-  for (const p of layout.districts)
+  for (const p of layout.districts.filter((p) => p.id !== "education"))
     label(
       p.signX / 10,
       8,
@@ -322,11 +267,54 @@ export function buildDistricts(scene, layout, lights) {
     const x = p.x / 10,
       z = p.y / 10;
     const grid = p.visual === "formula";
-    label(x, grid ? 6.8 : 5.3, z, grid ? 10 : 9, signTexture(p.title, p.color, p.kicker, p.mark, p.id));
-    put(x, 2.2, z, 0.25, 4.4, 0.25, "#333341");
+    const branded = ["togetherwork", "launchcode"].includes(p.id);
+    if (branded) {
+      const angle = -p.heading + (p.side === 1 ? Math.PI : 0);
+      const outX = Math.sin(angle),
+        outZ = Math.cos(angle);
+      const bx = x - outX * 5,
+        bz = z - outZ * 5;
+      const facade = (u, y, v, w, h, d, c) =>
+        put(bx + u * outZ + v * outX, y, bz - u * outX + v * outZ, w, h, d, c, angle);
+      facade(0, 4.6, 0, 18, 9.2, 9, "#223654");
+      facade(0, 9.25, 0, 18.8, 0.35, 9.8, "#dad6ce");
+      facade(0, 0.08, 5.4, 18.7, 0.16, 3.7, "#baa997");
+      for (let i = -5; i <= 5; i++) {
+        facade(i * 1.55, 1.54, 4.55, 1.45, 2.8, 0.12, Math.abs(i) <= 1 ? "#799ba6" : "#294761");
+        facade(i * 1.55 + 0.76, 1.54, 4.69, 0.075, 2.9, 0.17, "#ded2bf");
+      }
+      for (const side of [-1, 1]) {
+        facade(side * 8.62, 4.6, 4.65, 0.56, 9.2, 0.54, "#cec4b4");
+        for (let j = 0; j < 3; j++)
+          facade(side * 7.42, 4.4 + j * 1.64, 4.56, 1.36, 1.45, 0.21, "#527893");
+        facade(side * 5.4, 0.38, 6, 4, 0.75, 1.15, "#d0c6b6");
+        facade(side * 5.4, 1.04, 6, 3.9, 0.72, 1.02, "#416342");
+      }
+      facade(0, 3.08, 5.25, 17.7, 0.3, 2.15, "#e7dfce");
+      strip(bx + outX * 6.37, 3.06, bz + outZ * 6.37, 17.7, 0.1, 0.08, p.color, angle);
+      logoBoard(scene, p.id, bx + outX * 4.68, 6.2, bz + outZ * 4.68, 12.6, angle);
+      continue;
+    } else
+      label(
+        x,
+        grid ? 8.2 : p.id === "scorecastml" ? 9.4 : 5.7,
+        z,
+        grid ? 12 : 9,
+        signTexture(p.title, p.color, p.kicker, p.mark, p.id),
+      );
+    if (!grid && p.id !== "scorecastml") put(x, 2.2, z, 0.25, 4.4, 0.25, "#333341");
     drum(x, 0.24, z, grid ? 9 : 5, 0.44, grid ? 9 : 5, "#232738");
     drum(x, 0.49, z, grid ? 8.9 : 4.9, 0.095, grid ? 8.9 : 4.9, p.color);
+
     if (grid) {
+      put(x, 3, z - 5.4, 15, 6.4, 0.5, "#222937");
+      put(x, 6.32, z - 1.7, 15.5, 0.51, 8.8, "#2b313e");
+      strip(x, 6.23, z + 2.8, 15.5, 0.28, 0.18, "#ff5524");
+      for (const sign of [-1, 1]) {
+        put(x + sign * 7.25, 3, z - 3.55, 0.42, 6.3, 3.7, "#242d3d");
+        strip(x + sign * 7.25, 3, z + 2.7, 0.32, 6, 0.12, "#85eefa");
+        strip(x + sign * 4.5, 6, z - 1.4, 0.42, 0.08, 7.5, "#fffde7");
+      }
       const showCar = createF1CarMesh(0x00c4cf);
       showCar.scale.setScalar(1.54);
       showCar.position.set(x, 0.58, z);
@@ -363,8 +351,8 @@ export function buildDistricts(scene, layout, lights) {
         parcels.push(parcel);
       }
     } else if (p.visual === "basketball") {
-      put(x, 1.7, z, 2.3, 2.3, 2.3, "#f68538", 0, crownGeo);
-      for (let j = -1; j <= 1; j++) put(x + j * 0.49, 1.67, z, 0.06, 1.9, 2.09, "#382d35");
+      drum(x, 0.34, z, 8, 0.56, 8, "#343240");
+      dunk(scene, x, z);
     } else if (p.visual === "world-cup-trophy") {
       drum(x, 1.23, z, 0.82, 1.47, 0.82, "#dd983b");
       put(x, 2.35, z, 1.7, 1.7, 1.7, "#ffcc53", 0, crownGeo);
@@ -431,6 +419,7 @@ export function buildDistricts(scene, layout, lights) {
     parcels.forEach((parcel, i) => {
       parcel.position.z = parcel.userData.origin + ((i * 1.4 + game.visualTime * 0.9) % 4.2) - 2.1;
     });
+    waterTime.value = game.visualTime;
     sky.position.copy(camera.position);
     const view = new T.Vector3();
     camera.getWorldDirection(view);
@@ -442,7 +431,7 @@ export function buildDistricts(scene, layout, lights) {
     bay.visible = !!target;
     if (target) {
       bay.position.set(target.x / 10, 0.09, target.y / 10);
-      bay.rotation.y = target.parkingRoad?.x1 === target.parkingRoad?.x2 ? Math.PI / 2 : 0;
+      bay.rotation.y = -target.heading;
       marker.position.y = 2.4 + 0.3 * Math.sin(game.visualTime * 3);
       marker.visible = game.activePrompt?.id !== target.id;
     }

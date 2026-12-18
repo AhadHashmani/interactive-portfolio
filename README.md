@@ -26,25 +26,29 @@ Playwright builds into a temporary directory, starts a loopback server on port 8
 
 ## Explore
 
-**Start tour** points the car down Project Expressway. Drive straight to the orange parking bay and slow down beside the cyan Formula car. Press **E** or select **Explore** to open the GRID project, play the [live demo](https://ahadhashmani.github.io/grid-f1-racing/) or read the [source](https://github.com/AhadHashmani/grid-f1-racing). Continue to TxFlood, RoboticsOps and ScorecastML. **Jump to stop** parks at the current stop. **Free drive** starts facing Experience Highway and the stadium.
+**Start tour** points the car down Project Expressway. Drive about 105 metres to the first bay or select **Jump to stop**. Slow down beside the cyan Formula car and press **E** or choose **Enter garage**. The crew installs a booster, then the GRID panel opens with a recorded demo, four screenshots, the [playable app](https://ahadhashmani.github.io/grid-f1-racing/) and the [source](https://github.com/AhadHashmani/grid-f1-racing).
+
+Continue along the bends to TxFlood, RoboticsOps and ScorecastML. **Free drive** starts facing Experience Highway. **Map** shows 17 stops across five roads covering nearly four kilometres. Select a pin or its matching list entry to park there in free drive.
 
 | Control | Action |
 | --- | --- |
 | W / ↑ | Accelerate |
 | S / ↓ | Brake, then reverse |
 | A / D or ← / → | Steer |
-| Shift | Boost while charge remains |
+| Shift | Boost after visiting the GRID garage |
 | Space and steering | Drift |
 | V | Cycle chase, close and wide cameras |
 | E or Enter | Open a nearby stop |
 | R | Reset to the plaza |
 | Escape | Close details |
 
-On touchscreens use the pedals, steering, boost and drift buttons. Use **Map** for direct district access. Select the AH mark to return to the launch screen. Engine audio is opt-in. Checkpoint and sticker progress stay in the current browser.
+On touchscreens, hold **B** to boost. Boost recharges when released and stays unlocked until reload. Opening GRID from the archive leaves boost locked. Skipping the animation, using reduced motion or using Canvas grants the upgrade immediately on garage entry. Select the AH mark to return to the launch screen. Engine audio is opt-in. Checkpoint and sticker progress stay in the current browser.
 
 ## Implementation
 
-- [Content](src/content.js) holds five roles, two degrees, 23 project records, skills, activities and coordinates. Project links use `#project/<id>`. Keep source qualifications, fork status and synthetic-data limitations visible. No private contact fields or résumé files are bundled.
+- [Content](src/content.js) holds five roles, UT Austin education, LaunchCode coursework, 23 project records, skills and activities. Project links use `#project/<id>`. Keep source qualifications, fork status and synthetic-data limitations visible. No private contact fields or résumé files are bundled.
+- [Road network](src/network.js) defines the curves, parking locations, water and collision layout shared by the renderer and [interactive map](src/atlas.js). [Landmarks](src/landmarks.js) builds the lake, pier, campus, stadium details and dunk sculpture.
+- [Garage](src/garage.js) choreographs the car and mechanic. [Exhibits](src/exhibits.js) and [stop styles](stops.css) customize the project panels. The GRID video and screenshot resources load on demand.
 - [Driving and navigation](src/main.js) share a 60 Hz fixed-step simulation between the Three.js scene and the older Canvas fallback. Physics coordinates use decimetres. Steering response, coasting, drift, boost and camera easing are tunable in that module.
 - [City renderer](src/city.js) sets up the vehicle, environment lighting, cameras, wheel animation, contact shadow and optional collision effects. [Districts](src/districts.js) batches repeated geometry and builds façades, roads, signs, trees, stadium and exhibits. [Sunset](src/sunset.js) draws the opening skyline on resize.
 - [GRID modules](src/grid/) adapt the original car and collision effects from Ahad’s racing project. Jolt simulates debris and Effekseer draws impact flashes. They load on entering the 3D drive and are skipped for reduced motion. The player uses the fixed-step arcade controller. Motion animates launch text and project details.
