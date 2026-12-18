@@ -1,8 +1,9 @@
-# Asset and license notes
+# Asset credits
 
-- The map, landmarks, vehicle, badges, interface illustrations, and custom in-scene artwork are original Canvas and CSS work created for this project. They are not copied from trademarked game art, external logo sets, stock photography, or third-party UI kits.
-- No third-party photos, screenshots, icons, game assets, audio files, or bundled binary media are included in the repository. The project is built from local HTML, CSS, and JavaScript sources only.
-- Web fonts are requested from Google Fonts (`DM Sans`, `Manrope`, and `DM Mono`). These fonts are third-party assets served by Google Fonts under the SIL Open Font License 1.1 with the normal Google Fonts licensing terms. If the font request fails, the CSS defines system sans-serif and monospace fallbacks.
-- Project repositories are linked to their owners' public GitHub pages for reference only. Those repository assets are not copied, bundled, or repackaged as reusable portfolio media.
-- The public portfolios at [CagriCatik/Drivefolio](https://github.com/CagriCatik/Drivefolio), [tufstraka/a-portfolio](https://github.com/tufstraka/a-portfolio), [justifyman/interactive-car-portfolio](https://github.com/justifyman/interactive-car-portfolio), and [ahmadraza2730/drive-through-portfolio](https://github.com/ahmadraza2730/drive-through-portfolio) were reviewed for general implementation patterns. No code, models, textures, or other assets from those repositories were copied into this project.
-- The project does not include a redistributed license file for content that is not authored here. If this project is reused or republished outside the personal portfolio context, confirm any local legal or licensing requirements before distributing derivative work.
+The skyline, city, signs, employer identifiers and interface are original illustrations. The wordmarks are stylized portfolio identifiers. No official team livery or game assets were used.
+
+The vehicle, rigid-body effect and WebGL effect adapter in `src/grid/` were adapted from Ahad Hashmani’s local [GRID project](https://github.com/AhadHashmani/grid-f1-racing). The poster and social preview are renders of this portfolio. Confirm reuse rights before redistributing the owner’s original work outside this portfolio.
+
+The [Effekseer 1.80.8 release](https://github.com/effekseer/Effekseer/releases/tag/1808) supplies the WebGL runtime under MIT and the CC0 ring sample used by GRID. The runtime license is in [public/vendor/effekseer](../public/vendor/effekseer/LICENSE.txt). Three.js, Jolt, Motion and font notices are distributed in [THIRD-PARTY-NOTICES.txt](../public/THIRD-PARTY-NOTICES.txt). DM Sans and Barlow Condensed are bundled locally through Fontsource under the SIL Open Font License.
+
+See [research notes](research.md) for the design references and project sources.

@@ -20,7 +20,7 @@
 - Five professional roles, with reported employment metrics qualified in the copy.
 - Two UT Austin degrees, with the graduate expected-completion date and undergraduate GPA kept distinct.
 - Eight leadership, service, and activity records in a separate community section.
-- All 20 project records, including in-progress concepts, coursework, forks, and items needing more detail.
+- All 23 project records, including in-progress concepts, coursework, forks, and items needing more detail.
 - Resume-listed skills grouped without numeric proficiency claims.
 - LinkedIn and GitHub; no email, phone, or downloadable resume.
 

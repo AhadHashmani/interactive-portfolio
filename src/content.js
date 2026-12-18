@@ -106,7 +106,7 @@ export const education = [
     institution: "The University of Texas at Austin",
     credential: "M.S. Data Science",
     dates: "Aug 2026 — Expected May 2027",
-    note: "Full-time graduate study. No graduate GPA supplied.",
+    note: "Graduate study in data science.",
   },
   {
     id: "ut-bs",
@@ -120,6 +120,53 @@ export const education = [
 const repo = (name) => `https://github.com/AhadHashmani/${name}`;
 
 export const projects = [
+  {
+    id: "grid-f1-racing",
+    title: "GRID — F1 Neuro Racing",
+    summary: "Design a circuit, train a field of neural drivers and race the fastest one in your browser.",
+    status: "Playable simulation",
+    category: "Machine learning",
+    technologies: ["TypeScript", "Three.js", "Neural networks", "Jolt Physics", "Effekseer"],
+    link: repo("grid-f1-racing"),
+    demo: "https://ahadhashmani.github.io/grid-f1-racing/",
+    demoLabel: "Play GRID",
+    featured: true,
+    highlightOrder: 0,
+    note: "The Learning Lab shows sensor readings, network activations and applied controls as each car learns.",
+    story: {
+      problem: "Can a driver learn a track you just drew and still complete a clean lap without coaching?",
+      built: "Each driver reads 21 wall sensors and seven motion and racing-line inputs. Coach examples and crash corrections teach it to steer, brake and accelerate.",
+      evidence: "Qualifying freezes the network weights and disables coaching. Watch the winning model replay its lap, then race it under the same fixed-step physics.",
+    },
+  },
+  {
+    id: "football-value",
+    title: "Football player market value",
+    summary: "How much can season statistics and a club’s prior results tell us about a player’s market value?",
+    status: "Research · held-out 2023 season",
+    category: "Sports analytics",
+    technologies: ["R", "XGBoost", "FBref", "Transfermarkt"],
+    link: repo("football-market-value-team-context"),
+    featured: true,
+    note: "Differences between estimates and observed valuations are descriptive. They do not establish mispricing or a causal team effect.",
+    story: {
+      problem: "Separate what a model can learn from player performance and team context from information that only becomes available later.",
+      built: "Trained on 2014–2021 seasons, selected and calibrated the model on 2022, then evaluated it on 1,538 players from 2023.",
+      evidence: "The published XGBoost run reports R² of 0.729 and €6.25M mean absolute error. Its 90% prediction intervals covered 88.2% of held-out valuations.",
+    },
+  },
+  {
+    id: "fuellog",
+    title: "FuelLog",
+    summary: "A weekly training planner that highlights planned and completed muscle groups alongside a nutrition log.",
+    category: "Web development",
+    status: "LaunchCode coursework",
+    technologies: ["React", "React Router", "Vite"],
+    link: repo("fuellog"),
+    demo: "https://ahadhashmani.github.io/fuellog/",
+    demoLabel: "Try FuelLog",
+    note: "Filter workouts by day, edit sets and reps, and see progress against daily calorie and protein goals.",
+  },
   {
     id: "ecoli-capstone",
     title: "Austin E. coli Spatiotemporal Capstone",
@@ -343,26 +390,38 @@ export const projects = [
   },
   {
     id: "shared-mistake",
+    // Shared fraction in percent, mean alignment P and mean directional transport Q.
+    observations: [
+      [0, 0.060, 0.010], [25, 0.098, 0.009], [50, 0.234, 0.023],
+      [75, 0.529, 0.052], [90, 0.817, 0.058], [100, 0.959, 0.071],
+    ],
+    featured: true,
+    story: {
+      problem: "If everyone makes the same directional error, will a crowd move farther together?",
+      built: "The experiment holds noise magnitude fixed across 1,100 particles and varies the shared fraction over six conditions, with five matched seeds per condition.",
+      evidence: "Across the reported runs, mean alignment rose from 0.060 to 0.959 between the independent and fully shared conditions. Directional transport rose only from 0.010 to 0.071. A group can agree while repeatedly changing course.",
+    },
     title: "The Shape of a Shared Mistake",
     summary: "A NumPy simulation study exploring correlated noise in a local-alignment particle model, with validation checks and recorded experiment outputs.",
     status: "Research simulation · contribution review",
     category: "Simulation",
     technologies: ["Python", "NumPy", "Simulation", "Reproducibility"],
     link: repo("the-shape-of-a-shared-mistake"),
-    note: "The repository discloses AI assistance; individual contribution should be confirmed before first-person claims. Results were not independently reproduced.",
+    note: "The repository documents AI assistance. These are repository results and have not been independently reproduced.",
   },
 ];
 
 export const exhibits = [
+  { id: "grid-f1-racing", type: "project", contentId: "grid-f1-racing", roadId: "projects", title: "GRID · F1 Racing", kicker: "TRAIN A NEURAL DRIVER", mark: "01", visual: "formula", x: 645, y: 510, side: -1, color: "#ff7443" },
   { id: "togetherwork", type: "experience", contentId: "togetherwork", roadId: "experience", title: "Togetherwork", kicker: "PRODUCT & DATA", mark: "TW", visual: "dashboard", x: 950, y: 510, side: -1, color: "#b9e68a" },
   { id: "maxel-lab", type: "experience", contentId: "maxel-lab", roadId: "experience", title: "Maxel Lab · UPenn", kicker: "RESEARCH FELLOW", mark: "M", visual: "agent", x: 1085, y: 510, side: 1, color: "#90d6bd" },
   { id: "fifa", type: "experience", contentId: "fifa", roadId: "experience", title: "FIFA World Cup 26", kicker: "OPERATIONS & ANALYTICS", mark: "26", visual: "world-cup-trophy", x: 1220, y: 510, side: -1, color: "#e2c774" },
   { id: "foodscope", type: "experience", contentId: "foodscope", roadId: "experience", title: "FoodScope AI", kicker: "DATA & MARKETING", mark: "FS", visual: "foodscope", x: 1355, y: 510, side: 1, color: "#e8a480" },
   { id: "axiom", type: "experience", contentId: "axiom", roadId: "experience", title: "Axiom Finance", kicker: "DATA ENGINEERING", mark: "A", visual: "finance", x: 1490, y: 510, side: -1, color: "#8bb8e7" },
-  { id: "ecoli-capstone", type: "project", contentId: "ecoli-capstone", roadId: "projects", title: "Austin E. coli Capstone", kicker: "WATERSHED DATA SCIENCE", mark: "H₂O", visual: "water", x: 245, y: 510, side: -1, color: "#8bd8e2" },
-  { id: "roboticsops", type: "project", contentId: "roboticsops", roadId: "projects", title: "RoboticsOps", kicker: "WAREHOUSE PROTOTYPE", mark: "R", visual: "robot", x: 515, y: 510, side: 1, color: "#d4a5f5" },
-  { id: "scorecastml", type: "project", contentId: "scorecastml", roadId: "projects", title: "ScorecastML", kicker: "NBA PREDICTION", mark: "S", visual: "basketball", x: 380, y: 510, side: -1, color: "#edb478" },
-  { id: "tx-flood", type: "project", contentId: "tx-flood", roadId: "projects", title: "TxFlood", kicker: "AUSTIN WATERSHEDS", mark: "TX", visual: "flood", x: 650, y: 510, side: 1, color: "#8bd8e2" },
+  { id: "ecoli-capstone", type: "project", contentId: "ecoli-capstone", roadId: "projects", title: "Austin E. coli Capstone", kicker: "WATERSHED DATA SCIENCE", mark: "H₂O", visual: "water", x: 245, y: 510, side: 1, color: "#8bd8e2" },
+  { id: "roboticsops", type: "project", contentId: "roboticsops", roadId: "projects", title: "RoboticsOps", kicker: "WAREHOUSE PROTOTYPE", mark: "R", visual: "robot", x: 395, y: 510, side: -1, color: "#d4a5f5" },
+  { id: "scorecastml", type: "project", contentId: "scorecastml", roadId: "projects", title: "ScorecastML", kicker: "NBA PREDICTION", mark: "S", visual: "basketball", x: 270, y: 510, side: -1, color: "#edb478" },
+  { id: "tx-flood", type: "project", contentId: "tx-flood", roadId: "projects", title: "TxFlood", kicker: "AUSTIN WATERSHEDS", mark: "TX", visual: "flood", x: 520, y: 510, side: -1, color: "#8bd8e2" },
 ];
 
 export const skillGroups = [

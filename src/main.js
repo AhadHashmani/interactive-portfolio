@@ -1,3 +1,7 @@
+import "@fontsource/barlow-condensed/latin-800-italic.css";
+import { animate, stagger } from "motion";
+import { paintSunset } from "./sunset.js";
+
 import {
   community,
   districts,
@@ -7,7 +11,7 @@ import {
   profile,
   projects,
   skillGroups,
-} from "./content.js?v=20261204-visuals";
+} from "./content.js";
 
 const WORLD_SCALE = 1.65;
 const DRIVE = {
@@ -21,11 +25,11 @@ const DRIVE = {
   focalLength: 0.72,
   maxForwardSpeed: 245,
   maxReverseSpeed: 72,
-  acceleration: 540,
+  acceleration: 375,
   braking: 600,
-  coast: 190,
-  maxSteering: 1.35,
-  driftSteering: 1.7,
+  coast: 245,
+  maxSteering: 2.18,
+  driftSteering: 2.8,
   offRoadSpeedRatio: 0.85,
   interactionRadius: 128 * WORLD_SCALE,
   interactionExitRadius: 160 * WORLD_SCALE,
@@ -47,11 +51,12 @@ const CAMERA_PRESETS = {
 };
 
 const CHECKPOINT_ORDER = ["experience", "education", "projects", "skills", "contact"];
-const HIGHLIGHT_ORDER = ["tx-flood", "roboticsops", "scorecastml"];
+const HIGHLIGHT_ORDER = ["grid-f1-racing", "tx-flood", "roboticsops", "scorecastml"];
 const CHECKPOINT_STORAGE_KEY = "portfolio-drive-checkpoints-v1";
 const STICKER_STORAGE_KEY = "portfolio-drive-stickers-v1";
 
 const STICKERS = [
+  { id: "grid-f1-racing", label: "GRID", mark: "01", color: "#ff6033" },
   { id: "togetherwork", label: "Togetherwork", mark: "TW", color: "#b9e68a" },
   { id: "maxel-lab", label: "Maxel Lab", mark: "M", color: "#90d6bd" },
   { id: "fifa", label: "World Cup", mark: "🏆", color: "#e2c774", trophy: true },
@@ -173,7 +178,18 @@ const context = canvas.getContext("2d");
 const TREE_SPRITES = createTreeSprites();
 const driveView = document.querySelector("#driveView");
 const atmosphereCanvas = document.querySelector("#atmosphereCanvas");
-const atmosphereRenderer = createAtmosphereRenderer(atmosphereCanvas);
+let atmosphereRenderer;
+let city;
+let fallback = false;
+function useFallback(error) {
+  console.warn("Using Canvas driving view", error);
+  city = null;
+  fallback = true;
+  driveView.classList.remove("has-city");
+  document.querySelector("#city").hidden = true;
+  atmosphereRenderer = createAtmosphereRenderer(atmosphereCanvas);
+  resizeCanvas();
+}
 const portfolioView = document.querySelector("#portfolioView");
 const welcomeCard = document.querySelector("#welcomeCard");
 const driveHud = document.querySelector("#driveHud");
@@ -491,6 +507,7 @@ function renderEducation() {
 
 function renderProjectCard(project) {
   const card = element("button", "project-card");
+  card.dataset.project = project.id;
   card.type = "button";
   card.setAttribute("aria-label", `Read about ${project.title}`);
   card.addEventListener("click", () => openProject(project.id));
@@ -619,7 +636,9 @@ function openDialog(contentId, title, render, route = contentId) {
   dialogKicker.textContent = `${String(districts.find((item) => item.id === contentId)?.number ?? "00")} / ${contentId.toUpperCase()}`;
   dialogContent.replaceChildren();
   render(dialogContent);
+  dialogContent.scrollTop = 0;
   if (!dialog.open) dialog.showModal();
+  if (!reducedMotion.matches) animate(dialogContent, { opacity: [0, 1], y: [10, 0] }, { duration: .23 });
   const heading = dialogContent.querySelector("h2");
   dialog.setAttribute("aria-labelledby", heading ? "dialogTitle" : "dialogTitle");
   if (heading) {
@@ -669,11 +688,39 @@ function appendDialogActions(container, actions) {
 
 function renderProjectDetail(container, project) {
   appendHeading(container, `${project.category} / PROJECT`, project.title, project.summary);
+  if (project.demo) {
+    appendDialogActions(container, [
+      { kind: "link", href: project.demo, label: project.demoLabel },
+      { kind: "link", href: project.link, label: "Open repository" },
+    ]);
+    container.querySelector("a").classList.add("demo-link");
+  }
+  if (project.observations) {
+    const table = element("table", "research-results");
+    table.createCaption().textContent = "Collective motion · five runs per condition";
+    const header = table.createTHead().insertRow();
+    for (const name of ["Shared noise", "Alignment", "Transport"]) {
+      const cell = element("th", "", name);
+      cell.scope = "col";
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const [fraction, alignment, transport] of project.observations) {
+      const row = body.insertRow();
+      row.insertCell().textContent = fraction + "%";
+      for (const value of [alignment, transport]) {
+        const cell = row.insertCell();
+        cell.style.setProperty("--value", (value * 100) + "%");
+        cell.textContent = value.toFixed(3);
+      }
+    }
+    container.append(table);
+  }
   if (project.story) {
     const story = element("div", "project-story");
     [
       ["The problem", project.story.problem],
-      ["What I built", project.story.built],
+      ["Approach", project.story.built],
       ["Evidence", project.story.evidence],
     ].forEach(([label, copy]) => {
       const item = element("section", "");
@@ -690,7 +737,7 @@ function renderProjectDetail(container, project) {
     container.append(makeTagRow(project.technologies));
   }
   appendDialogActions(container, [
-    ...(project.link ? [{ kind: "link", href: project.link, label: "Open repository" }] : []),
+    ...(project.link && !project.demo ? [{ kind: "link", href: project.link, label: "Open repository" }] : []),
     ...(project.featured ? [{ kind: "share", projectId: project.id, label: "Shareable exhibit link" }] : []),
   ]);
 }
@@ -904,7 +951,7 @@ function restoreDialogOrigin(origin) {
     const fallback = origin.view === "portfolio"
       ? document.querySelector("#projects .section-heading h2")
       : driveView;
-    const focusTarget = origin.focus?.isConnected ? origin.focus : fallback;
+    const focusTarget = origin.view === "drive" && game.driving ? driveView : origin.focus?.isConnected ? origin.focus : fallback;
     if (focusTarget instanceof HTMLElement) {
       if (!focusTarget.matches("button, a, input, select, textarea, [tabindex]")) focusTarget.tabIndex = -1;
       focusTarget.focus({ preventScroll: true });
@@ -942,6 +989,8 @@ function announce(message) {
 
 function showPortfolio(scrollToId = false, preserveScroll = false) {
   document.body.classList.remove("drive-mode");
+  if (engineAudio.enabled) engineAudio.gain.gain.setTargetAtTime(0, engineAudio.context.currentTime, .05);
+  document.querySelector("#portfolioToggle span:last-child").textContent = "Back to drive";
   driveView.hidden = true;
   portfolioView.hidden = false;
   clearInput();
@@ -954,16 +1003,21 @@ function showPortfolio(scrollToId = false, preserveScroll = false) {
 }
 
 function showDrive(showWelcome = false, preserveScroll = false) {
-  document.body.classList.add("drive-mode");
+  document.body.classList.toggle("drive-mode", !showWelcome && game.driving);
+  document.querySelector("#portfolioToggle span:last-child").textContent = "View portfolio";
   portfolioView.hidden = true;
   driveView.hidden = false;
   if (showWelcome) {
-    game.driving = false;
+    setDriving(false);
+    game.activePrompt = null;
+    document.querySelector("#interactionPrompt").hidden = true;
     welcomeCard.hidden = false;
     driveHud.hidden = true;
     driveHelp.hidden = true;
   }
-  mapLegend.hidden = game.driving || isMobile.matches;
+  if (!game.driving || game.width !== driveView.clientWidth || game.height !== driveView.clientHeight) resizeCanvas();
+  else render();
+  mapLegend.hidden = true;
   document.querySelector("#sceneMapToggle").setAttribute("aria-expanded", String(!mapLegend.hidden));
   updateTouchControls();
   updateCheckpointNavigation();
@@ -984,7 +1038,8 @@ function resumeCheckpointRoute() {
 function resetCar() {
   game.car.x = 780 * WORLD_SCALE;
   game.car.y = 510 * WORLD_SCALE;
-  game.car.heading = -Math.PI / 2;
+  game.car.heading = game.routeMode === "highlights" ? Math.PI : 0;
+  if (game.routeMode === "highlights") game.car.y -= PARKING_BAY.offset;
   game.car.speed = 0;
   game.car.steering = 0;
   game.car.visualSteer = 0;
@@ -995,6 +1050,7 @@ function resetCar() {
   game.boostCharge = 100;
   game.car.braking = false;
   game.stuckTimer = 0;
+  game.effects.length = 0;
   game.frameError = "";
   game.camera.x = game.car.x;
   game.camera.y = game.car.y;
@@ -1004,7 +1060,11 @@ function resetCar() {
   game.previousCamera.heading = game.camera.heading;
   game.activePrompt = null;
   clearInput();
-  if (game.driving) announce("Car reset to Welcome Plaza");
+  if (game.driving) {
+    driveView.focus({ preventScroll: true });
+    updateInteraction();
+    announce("Car reset to Welcome Plaza");
+  }
 }
 
 function clearInput() {
@@ -1069,13 +1129,13 @@ function updateCar(dt) {
   car.visualPitch = lerp(car.visualPitch, car.braking ? 0.055 : controls.accelerate && car.speed > 0 ? -0.022 : 0, leanBlend);
   const drifting = controls.drift && Math.abs(car.speed) > 28 && Math.abs(car.steering) > 0.03;
   if (car.steering && Math.abs(car.speed) > 1) {
-    const speedFactor = 0.52 + 0.38 * Math.min(Math.abs(car.speed) / DRIVE.maxForwardSpeed, 1);
+    const speedFactor = Math.min(1, Math.abs(car.speed) / 63) * (1 - .28 * speedRatio);
     car.heading += car.steering * (drifting ? DRIVE.driftSteering : DRIVE.maxSteering) * speedFactor * Math.sign(car.speed) * dt;
   }
 
   const driftAngle = drifting ? car.steering * (0.14 + speedRatio * 0.25) : 0;
-  car.driftAngle = lerp(car.driftAngle, driftAngle, Math.min(1, (drifting ? 3.1 : 2.8) * dt));
-  const movementHeading = car.heading + car.driftAngle;
+  car.driftAngle = lerp(car.driftAngle, driftAngle, Math.min(1, (drifting ? 5 : 6) * dt));
+  const movementHeading = car.heading - car.driftAngle;
   const dx = Math.cos(movementHeading) * car.speed * dt;
   const dy = Math.sin(movementHeading) * car.speed * dt;
   const previousX = car.x;
@@ -1086,7 +1146,12 @@ function updateCar(dt) {
   if (!blockedX) car.x = nextX;
   const blockedY = nextY !== car.y && collidingBuildings(car.x, nextY);
   if (!blockedY) car.y = nextY;
-  if (blockedX || blockedY) car.speed *= blockedX && blockedY ? 0.72 : 0.9;
+  if (blockedX || blockedY || nextX !== previousX + dx || nextY !== previousY + dy) {
+    const nx = blockedX || nextX !== previousX + dx ? Math.sign(dx) : 0;
+    const nz = blockedY || nextY !== previousY + dy ? Math.sign(dy) : 0;
+    if (Math.abs(car.speed) > 98 && !reducedMotion.matches) city?.impact(car, nx, nz);
+    car.speed *= Math.abs(nx * Math.cos(movementHeading) + nz * Math.sin(movementHeading)) > .7 ? .38 : .87;
+  }
 
   const requestedDistance = Math.hypot(dx, dy);
   const traveledDistance = Math.hypot(car.x - previousX, car.y - previousY);
@@ -1220,7 +1285,7 @@ function updateInteraction() {
     for (const destination of SCENE_DESTINATIONS) consider(destination);
   }
   const next = closest && Math.abs(game.car.speed) < DRIVE.interactionSpeed ? closest : null;
-  if (game.activePrompt === next) return;
+  if (game.activePrompt === next && document.querySelector("#interactionPrompt").hidden === !next) return;
   game.activePrompt = next;
   const prompt = document.querySelector("#interactionPrompt");
   prompt.hidden = !next;
@@ -1229,15 +1294,15 @@ function updateInteraction() {
       ? `Parked at ${next.shortTitle}`
       : `Explore ${next.title}`;
     document.querySelector("#promptHint").textContent = isMobile.matches
-      ? ["checkpoint", "highlight"].includes(next.targetType) ? "Tap E to view this stop" : "Tap E to open"
+      ? ["checkpoint", "highlight"].includes(next.targetType) ? "Tap Explore to view this stop" : "Tap Open"
       : ["checkpoint", "highlight"].includes(next.targetType) ? "Press E or Enter to view this stop" : "Press E or Enter to open";
     document.querySelector("#promptOpen").innerHTML = ["checkpoint", "highlight"].includes(next.targetType)
       ? 'EXPLORE <span aria-hidden="true">↗</span>'
       : 'OPEN <span aria-hidden="true">↗</span>';
     if (game.previousPrompt !== next.id) {
       announce(isMobile.matches
-        ? `Parked at ${next.shortTitle}. Tap E to explore.`
-        : `Parked at ${next.shortTitle}. Press E or Enter to explore.`);
+        ? `Parked at ${next.shortTitle ?? next.title}. Tap to explore.`
+        : `Parked at ${next.shortTitle ?? next.title}. Press E or Enter to explore.`);
       game.previousPrompt = next.id;
     }
   } else {
@@ -1251,6 +1316,7 @@ function openActivePrompt() {
     const exhibit = game.activePrompt;
     game.highlightIndex += 1;
     game.activePrompt = null;
+    document.querySelector("#interactionPrompt").hidden = true;
     game.previousPrompt = null;
     updateCheckpointNavigation();
     awardSticker(exhibit.contentId);
@@ -1266,6 +1332,7 @@ function openActivePrompt() {
     awardSticker(checkpoint.id === "experience" ? "togetherwork" : checkpoint.id);
     const nextCheckpoint = getNextCheckpoint();
     game.activePrompt = null;
+    document.querySelector("#interactionPrompt").hidden = true;
     game.previousPrompt = null;
     updateCheckpointNavigation();
     openSection(checkpoint.id);
@@ -1325,7 +1392,7 @@ function updateCheckpointNavigation() {
   if (!checkpoint) {
     name.textContent = isHighlights ? "Highlights complete" : "Career route complete";
     distanceLabel.textContent = `${routeLength} / ${routeLength}`;
-    directionLabel.textContent = isHighlights ? "ALL THREE EXHIBITS VISITED" : "ALL AREAS EXPLORED";
+    directionLabel.textContent = isHighlights ? "ALL FOUR EXHIBITS VISITED" : "ALL AREAS EXPLORED";
     arrow.hidden = true;
     document.querySelector("#quickJump").hidden = true;
     return;
@@ -1342,12 +1409,15 @@ function updateCheckpointNavigation() {
   );
   const angleDegrees = Math.abs(relativeBearing * 180 / Math.PI);
   const parked = Math.abs(game.car.speed) < DRIVE.interactionSpeed;
+  const jump = document.querySelector("#quickJump");
+  const jumpCopy = game.activePrompt?.id === checkpoint.id ? "Open exhibit" : "Jump to stop";
+  if (jump.firstChild.textContent.trim() !== jumpCopy) jump.firstChild.textContent = jumpCopy + " ";
   directionLabel.textContent = remaining < PARKING_BAY.interactionRadius
-    ? parked ? "PARK IN BAY · PRESS E" : "SLOW DOWN TO PARK"
+    ? parked ? (isMobile.matches ? "TAP EXPLORE" : "PRESS E TO EXPLORE") : "SLOW DOWN TO PARK"
     : angleDegrees < 22 ? "CONTINUE AHEAD" : relativeBearing > 0 ? "TURN RIGHT" : "TURN LEFT";
   distanceLabel.textContent = remaining < PARKING_BAY.interactionRadius
     ? parked ? "PARKED" : "ARRIVING"
-    : remaining >= 1000 ? `${(remaining / 1000).toFixed(1)} km` : `${Math.round(remaining)} m`;
+    : `${Math.round(remaining / 10)} m`;
   arrow.style.transform = `rotate(${remaining < 20 ? 0 : relativeBearing}rad)`;
 }
 
@@ -1361,6 +1431,7 @@ function resizeCanvas() {
   canvas.style.width = `${game.width}px`;
   canvas.style.height = `${game.height}px`;
   context?.setTransform(game.pixelRatio, 0, 0, game.pixelRatio, 0, 0);
+  if (!game.driving && !driveView.hidden) paintSunset(document.querySelector("#sunset"), game.width, game.height);
   resizeAtmosphereRenderer();
   render();
 }
@@ -3259,7 +3330,20 @@ function drawProjectLandmark(exhibit, basePoint) {
   context.ellipse(base.x, base.y + 7 * scale, width * .72, 15 * scale, 0, 0, Math.PI * 2);
   context.fill();
 
-  if (exhibit.id === "tx-flood") {
+  if (exhibit.visual === "formula") {
+    context.translate(base.x, base.y);
+    context.scale(scale, scale);
+    context.fillStyle = "#22cdd8";
+    context.beginPath();
+    context.moveTo(-93,0); context.lineTo(-12,-18); context.lineTo(14,-38);
+    context.lineTo(60,-13); context.lineTo(78,2); context.lineTo(-93,5); context.fill();
+    context.fillRect(67,-39,9,40); context.fillRect(56,-43,32,6);
+    context.fillRect(-98,0,32,6);
+    for (const x of [-53,51]) {
+      context.fillStyle = "#15182a"; context.beginPath(); context.arc(x,-4,17,0,2*Math.PI); context.fill();
+      context.strokeStyle="#ff7842"; context.lineWidth=2;context.beginPath();context.arc(x,-4,13,0,2*Math.PI);context.stroke();
+    }
+  } else if (exhibit.id === "tx-flood") {
     const waterTop = base.y + (game.txFloodScenario === "higher" ? 9 : 22) * scale;
     context.fillStyle = "#625948";
     context.beginPath();
@@ -3961,6 +4045,16 @@ function drawPlayerCar() {
 
 function render(interpolation = 1) {
   if (!context || !game.width || !game.height) return;
+  if (city) {
+    try {
+      city.render(game, getNextCheckpoint());
+      return;
+    } catch (error) {
+      useFallback(error);
+      return;
+    }
+  }
+  if (!fallback || !game.driving) return;
   prepareProjection(interpolation);
   context.setTransform(game.pixelRatio, 0, 0, game.pixelRatio, 0, 0);
   context.clearRect(0, 0, game.width, game.height);
@@ -4021,6 +4115,10 @@ function reportFrameError(error) {
 function updateMiniMap() {
   const car = document.querySelector("#miniMapCar");
   if (!car || game.routeMode !== "highlights") return;
+  document.querySelectorAll(".mini-stop").forEach((stop, index) => {
+    stop.classList.toggle("is-next", index === game.highlightIndex);
+    stop.classList.toggle("is-visited", index < game.highlightIndex);
+  });
   car.setAttribute("cx", String(8 + (game.car.x / DRIVE.worldWidth) * 104));
   car.setAttribute("cy", String(7 + (game.car.y / DRIVE.worldHeight) * 64));
 }
@@ -4099,7 +4197,7 @@ function frame(timestamp) {
     const elapsed = Math.min(frameDuration / 1000, 0.1);
     game.lastFrame = timestamp;
     if (!reducedMotion.matches) game.visualTime += elapsed;
-    if (frameDuration > 0 && game.driving && !driveView.hidden) {
+    if (frameDuration > 0 && game.driving && !driveView.hidden && !game.dialogOpen) {
       game.averageFrameTime = lerp(game.averageFrameTime, frameDuration, 0.06);
       if (timestamp - game.lastQualityCheck >= 2500) {
         game.lastQualityCheck = timestamp;
@@ -4125,7 +4223,7 @@ function frame(timestamp) {
         game.accumulator -= DRIVE.fixedStep;
       }
     }
-    if (game.driving) {
+    if (game.driving && !driveView.hidden) {
       if (!game.lastHudUpdate || timestamp - game.lastHudUpdate >= 100) {
         game.lastHudUpdate = timestamp;
         document.querySelector("#speedValue").textContent = String(Math.round(Math.abs(game.car.speed) * .36)).padStart(3, "0");
@@ -4145,7 +4243,9 @@ function frame(timestamp) {
           }
         }
         game.district = nearestRange < DRIVE.interactionExitRadius * 1.7 ? nearestDistrict : null;
-        document.querySelector("#currentDistrict").textContent = game.district?.shortTitle.toUpperCase() ?? "WELCOME PLAZA";
+        const nearestRoad = ROAD_SEGMENTS.reduce((best, road) =>
+          distanceToSegment(game.car.x, game.car.y, road) < distanceToSegment(game.car.x, game.car.y, best) ? road : best);
+        document.querySelector("#currentDistrict").textContent = game.district?.shortTitle.toUpperCase() ?? nearestRoad.name;
         if (!game.frameError) {
           document.querySelector("#drivingStatus").textContent = game.district ? `EXPLORING ${game.district.shortTitle.toUpperCase()}` : "CRUISING PORTFOLIO DRIVE";
         }
@@ -4160,7 +4260,7 @@ function frame(timestamp) {
         render(game.accumulator / DRIVE.fixedStep);
       }
     }
-    if (!driveView.hidden && portfolioView.hidden) drawAtmosphere(timestamp);
+    if (fallback && game.driving && !driveView.hidden) drawAtmosphere(timestamp);
   } catch (error) {
     reportFrameError(error);
     drawFrameRecovery();
@@ -4183,7 +4283,15 @@ function setDriving(active, routeMode = game.routeMode) {
   game.routeMode = routeMode;
   document.body.classList.toggle("drive-mode", active);
   driveView.classList.toggle("is-driving", active);
-  mapLegend.hidden = active || isMobile.matches;
+  mapLegend.hidden = true;
+  if (!active) {
+    if (engineAudio.enabled) engineAudio.gain.gain.setTargetAtTime(0, engineAudio.context.currentTime, .05);
+    game.hudVisible = true;
+    driveView.classList.remove("hud-hidden");
+    document.querySelector("#sceneHudToggle").setAttribute("aria-pressed", "true");
+    document.querySelector("#sceneHudToggle span:last-child").textContent = "HIDE UI";
+    document.querySelector("#sceneHudToggle").title = "Hide interface";
+  }
   document.querySelector("#sceneMapToggle").setAttribute("aria-expanded", String(!mapLegend.hidden));
   welcomeCard.hidden = active;
   driveHud.hidden = !active;
@@ -4207,9 +4315,7 @@ function setDriving(active, routeMode = game.routeMode) {
 function updateTouchControls() {
   const controls = document.querySelector("#touchControls");
   controls.hidden = !isMobile.matches || !game.driving;
-  document.querySelector(".welcome-copy").textContent = isMobile.matches
-    ? "Three Austin project exhibits. Use touch controls to steer, boost, and drift."
-    : "Three Austin project exhibits. Hold Shift to boost, or Space + steer to drift.";
+
 }
 
 function setCameraMode(mode) {
@@ -4275,7 +4381,8 @@ function configureTouchControls() {
   });
   isMobile.addEventListener("change", () => {
     updateTouchControls();
-    mapLegend.hidden = game.driving || isMobile.matches;
+    resizeCanvas();
+    mapLegend.hidden = true;
     mapLegend.classList.remove("is-open");
     document.querySelector("#sceneMapToggle").setAttribute("aria-expanded", String(!mapLegend.hidden));
   });
@@ -4334,6 +4441,26 @@ function handleRoute() {
 }
 
 function installEvents() {
+  const strip = document.querySelector(".launch-strip");
+  HIGHLIGHT_ORDER.forEach((id, index) => {
+    const button = element("button", "");
+    button.type = "button";
+    button.append(element("span", "", `0${index + 1}`), index ? projects.find(p => p.id === id).title : "GRID F1");
+    button.addEventListener("click", () => openProject(id));
+    strip.append(button);
+  });
+  document.querySelector("#carSpot").addEventListener("click", () => openProject("grid-f1-racing"));
+  document.querySelector(".wordmark").addEventListener("click", event => {
+    event.preventDefault();
+    showDrive(true);
+    history.pushState({ portfolioDrive: true }, "", "#home");
+  });
+  driveView.addEventListener("pointerdown", event => {
+    if (game.driving && !event.target.closest("button,a")) driveView.focus({ preventScroll: true });
+  });
+  driveView.querySelector(".scene-toolbar").addEventListener("click", event => {
+    if (event.detail && game.driving) driveView.focus({ preventScroll: true });
+  });
   document.querySelectorAll(".camera-control button[data-camera]").forEach((button) => {
     button.addEventListener("click", () => setCameraMode(button.dataset.camera));
   });
@@ -4365,17 +4492,28 @@ function installEvents() {
   document.querySelector("#engineAudioToggle").addEventListener("click", toggleEngineAudio);
   document.querySelector("#quickJump").addEventListener("click", () => {
     const exhibit = getNextCheckpoint();
-    if (exhibit?.contentId) openProject(exhibit.contentId);
+    if (!exhibit?.contentId) return;
+    if (game.activePrompt?.id === exhibit.id) return openActivePrompt();
+    resetCar();
+    game.car.x = game.camera.x = game.previousCamera.x = exhibit.x;
+    game.car.y = game.camera.y = game.previousCamera.y = exhibit.y;
+    game.car.heading = game.camera.heading = game.previousCamera.heading = Math.PI;
+    updateInteraction();
+    updateCheckpointNavigation();
+    driveView.focus({ preventScroll: true });
+    render();
   });
   document.querySelector("#startHighlights").addEventListener("click", () => {
+    game.highlightIndex = 0;
     setDriving(true, "highlights");
+    resetCar();
   });
   document.querySelector("#freeDrive").addEventListener("click", () => {
     setDriving(true, "free");
+    resetCar();
   });
   document.querySelector("#welcomePortfolio").addEventListener("click", () => {
-    showPortfolio(false);
-    history.pushState({ portfolioDrive: true }, "", "#portfolio");
+    goToPortfolioSection("projects");
   });
   document.querySelector("#portfolioToggle").addEventListener("click", () => {
     if (portfolioView.hidden) {
@@ -4392,7 +4530,6 @@ function installEvents() {
   });
   document.querySelector("#resetCar").addEventListener("click", resetCar);
   document.querySelector("#promptOpen").addEventListener("click", openActivePrompt);
-  document.querySelector("#touchInteract").addEventListener("click", openActivePrompt);
   document.querySelector("#helpButton").addEventListener("click", () => openSection("help", null));
   document.querySelector("#dialogClose").addEventListener("click", () => closeDialog());
   dialog.addEventListener("cancel", (event) => {
@@ -4507,6 +4644,16 @@ function initialize() {
   resizeCanvas();
   startLoop();
   if (window.location.hash) handleRoute();
+  if (!reducedMotion.matches) animate(".welcome-card > *", { y: [14, 0], opacity: [0, 1] }, { delay: stagger(.055), duration: .46 });
+  import("./city.js").then(({ createCity }) => {
+    city = createCity(document.querySelector("#city"), {
+      roads: ROAD_SEGMENTS, buildings: BUILDINGS, stadium: STADIUM, trees: SCENERY_TREES,
+      lamps: SCENERY_STREETLIGHTS, fountain: FOUNTAIN, districts, exhibits: SCENE_DESTINATIONS,
+      checkpoints: [...SCENE_HIGHLIGHTS, ...SCENE_CHECKPOINTS], reducedMotion,
+    });
+    driveView.classList.add("has-city");
+    if (!driveView.hidden) render();
+  }).catch(useFallback);
 }
 
 initialize();
