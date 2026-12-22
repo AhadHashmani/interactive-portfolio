@@ -1,6 +1,7 @@
 import * as T from "three";
-import { buildRoads, campus, stadiumDetails, waterfront, logoBoard, dunk } from "./landmarks.js";
-import { createF1CarMesh } from "./grid/CarMesh.ts";
+import { buildRoads, campus, stadiumDetails, waterfront, logoBoard, dunk, pitBuilding, marinaEntrance } from "./landmarks.js";
+import {pit} from "./network.js";
+import {routeMarkers} from "./route-markers.js";
 
 function paint(w, h, draw) {
   const c = document.createElement("canvas");
@@ -261,12 +262,15 @@ export function buildDistricts(scene, layout, lights) {
       10,
       signTexture(p.shortTitle, p.color, "DISTRICT  /  " + p.number, p.number, p.id),
     );
+  const showRoute = routeMarkers(scene);
+  pitBuilding(scene,kit,pit);
+  marinaEntrance(scene,kit);
   let gauge;
   const parcels = [];
   for (const p of layout.exhibits) {
     const x = p.x / 10,
       z = p.y / 10;
-    const grid = p.visual === "formula";
+    if (p.visual === "formula") continue;
     const branded = ["togetherwork", "launchcode"].includes(p.id);
     if (branded) {
       const angle = -p.heading + (p.side === 1 ? Math.PI : 0);
@@ -297,31 +301,16 @@ export function buildDistricts(scene, layout, lights) {
     } else
       label(
         x,
-        grid ? 8.2 : p.id === "scorecastml" ? 9.4 : 5.7,
+        p.id === "scorecastml" ? 9.4 : 5.7,
         z,
-        grid ? 12 : 9,
+        9,
         signTexture(p.title, p.color, p.kicker, p.mark, p.id),
       );
-    if (!grid && p.id !== "scorecastml") put(x, 2.2, z, 0.25, 4.4, 0.25, "#333341");
-    drum(x, 0.24, z, grid ? 9 : 5, 0.44, grid ? 9 : 5, "#232738");
-    drum(x, 0.49, z, grid ? 8.9 : 4.9, 0.095, grid ? 8.9 : 4.9, p.color);
+    if (p.id !== "scorecastml") put(x, 2.2, z, 0.25, 4.4, 0.25, "#333341");
+    drum(x, 0.24, z, 5, 0.44, 5, "#232738");
+    drum(x, 0.49, z, 4.9, 0.095, 4.9, p.color);
 
-    if (grid) {
-      put(x, 3, z - 5.4, 15, 6.4, 0.5, "#222937");
-      put(x, 6.32, z - 1.7, 15.5, 0.51, 8.8, "#2b313e");
-      strip(x, 6.23, z + 2.8, 15.5, 0.28, 0.18, "#ff5524");
-      for (const sign of [-1, 1]) {
-        put(x + sign * 7.25, 3, z - 3.55, 0.42, 6.3, 3.7, "#242d3d");
-        strip(x + sign * 7.25, 3, z + 2.7, 0.32, 6, 0.12, "#85eefa");
-        strip(x + sign * 4.5, 6, z - 1.4, 0.42, 0.08, 7.5, "#fffde7");
-      }
-      const showCar = createF1CarMesh(0x00c4cf);
-      showCar.scale.setScalar(1.54);
-      showCar.position.set(x, 0.58, z);
-      showCar.rotation.y = -0.44;
-      scene.add(showCar);
-      drum(x, 0.56, z, 8.45, 0.05, 8.45, "#28273b");
-    } else if (p.visual === "flood") {
+    if (p.visual === "flood") {
       drum(x, 0.64, z, 4.6, 0.21, 4.6, "#35526d");
       gauge = new T.Mesh(
         new T.CylinderGeometry(1.95, 1.95, 1, 32),
@@ -428,6 +417,7 @@ export function buildDistricts(scene, layout, lights) {
       board.visible = delta.dot(view) > 8 && delta.length() < 94;
       board.rotation.y = Math.atan2(-delta.x, -delta.z);
     }
+    showRoute(game.navigation);
     bay.visible = !!target;
     if (target) {
       bay.position.set(target.x / 10, 0.09, target.y / 10);

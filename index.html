@@ -117,7 +117,11 @@
         </aside>
 
         <aside class="map-legend" id="mapLegend" aria-label="Map districts">
-          <div class="legend-heading">FAST TRAVEL <span id="stopCount"></span></div>
+          <div class="legend-heading">DESTINATIONS <span id="stopCount"></span></div>
+          <div class="map-mode" role="group" aria-label="Travel mode">
+            <button type="button" data-travel="route" aria-pressed="false">Set route</button>
+            <button type="button" data-travel="jump" aria-pressed="true">Fast travel</button>
+          </div>
           <div id="atlas"><svg viewBox="0 0 120 78" aria-hidden="true"></svg></div>
           <div id="places"></div>
           <div class="legend-heading">BROWSE SECTIONS</div>
@@ -190,6 +194,7 @@
           </div>
         </div>
 
+        <div id="boostNotice" hidden></div>
         <section id="garageStage" hidden aria-label="GRID pit stop">
           <div class="garage-titles"><span>GRID &nbsp; / &nbsp; PIT 01</span><strong id="garagePhase">Entering the GRID garage</strong><i id="garageProgress"></i></div>
           <button type="button" id="skipGarage">Skip to demo →</button>

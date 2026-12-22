@@ -57,6 +57,17 @@ export function setupAtlas(highlights, stops, visit) {
     stroke: "#141e2d",
     "stroke-width": 0.7,
   });
+  for (const map of [mini,svg]){
+    const line=shape(map,"path",{class:"active-route",fill:"none",stroke:"#69ffe3","stroke-width":map===mini?2.25:1.95,"stroke-linejoin":"round","stroke-linecap":"round"});
+    map.insertBefore(line,map.querySelector(".mini-stop, #atlasCar"));
+  }
+  let route=false;
+  const modes = document.querySelectorAll("[data-travel]");
+  for (const button of modes) button.addEventListener("click", () => {
+    route=button.dataset.travel==="route";
+    modes.forEach(mode=>mode.setAttribute("aria-pressed",String(button===mode)));
+    for (const pin of atlas.querySelectorAll(".atlas-pin")) pin.setAttribute("aria-label",(route?"Route to ":"Travel to ")+pin.title);
+  });
   const list = document.querySelector("#places");
   document.querySelector("#stopCount").textContent = stops.length + " STOPS";
   stops.forEach((stop, i) => {
@@ -69,7 +80,7 @@ export function setupAtlas(highlights, stops, visit) {
     pin.tabIndex = -1;
     pin.textContent = number;
     pin.title = stop.shortTitle;
-    pin.setAttribute("aria-label", "Park at " + stop.shortTitle);
+    pin.setAttribute("aria-label", "Travel to " + stop.shortTitle);
     const [x, y] = project(stop);
     pin.style.left = (x / 120) * 100 + "%";
     pin.style.top = (y / 78) * 100 + "%";
@@ -86,7 +97,7 @@ export function setupAtlas(highlights, stops, visit) {
       span.textContent = label;
       row.append(span);
     }
-    const go = () => visit(stop);
+    const go = () => visit(stop,route);
     row.onclick = pin.onclick = go;
     row.onpointerenter = row.onfocus = () => pin.classList.add("active");
     row.onpointerleave = row.onblur = () => pin.classList.remove("active");
@@ -103,5 +114,13 @@ export function positionOnMap(car) {
       marker.setAttribute("cx", x);
       marker.setAttribute("cy", y);
     }
+  }
+}
+
+
+export function drawMapRoute(route){
+  const d=route?.path.length ? projectPath(route.path) : "";
+  for (const line of document.querySelectorAll(".active-route")) {
+    if(line.getAttribute("d")!==d)line.setAttribute("d",d);
   }
 }

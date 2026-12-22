@@ -1,4 +1,5 @@
 import * as T from "three";
+import { pit } from "./network.js";
 import { makeBooster, buildGarage } from "./garage.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createF1CarMesh } from "./grid/CarMesh.ts";
@@ -168,6 +169,9 @@ export function createCity(canvas, layout) {
     parkingBlend += (Number(parking) - parkingBlend) * blend;
     const chase = back * (portrait ? 1.38 : 1);
     camera.position.set(x - dx * chase, up + (portrait ? 2 : 0), z - dz * chase);
+    if(Math.abs(v.x-pit.x)<420 && Math.abs(v.y-pit.y)<130) {
+      camera.position.y=Math.min(camera.position.y,4.8);
+    }
     const look = new T.Vector3(x + dx * 8, 0.5, z + dz * 8);
     camera.fov = fov + (layout.reducedMotion.matches ? 0 : Math.abs(v.speed) * 0.017);
     if (lastStop && parkingBlend > 0.001) {

@@ -1,7 +1,20 @@
 import { test, expect } from "playwright/test";
 import { projects, exhibits, districts } from "../src/content.js";
 
-import { lanes, roads, parking, buildings, stadium, inLake, positionStop } from "../src/network.js";
+import { navigate } from "../src/navigation.js";
+import {
+  lanes,
+  roads,
+  parking,
+  buildings,
+  stadium,
+  inLake,
+  positionStop,
+  start,
+  pit,
+  hitsPitWall,
+  onPitPad,
+} from "../src/network.js";
 
 test("all 17 parking bays align with open road and the tour has room to drive", () => {
   const stops = [...exhibits, ...districts].map(positionStop).map(parking);
@@ -17,9 +30,50 @@ test("all 17 parking bays align with open road and the tour has room to drive", 
     ).toBeFalsy();
     expect(roads.some((r) => Math.hypot(p.x - r.x1, p.y - r.y1) < 100)).toBeTruthy();
   }
-  const tour = lanes[0].line.filter((p) => p.anchor).slice(0, 4);
-  for (let i = 1; i < tour.length; i++) expect(tour[i].along - tour[i - 1].along).toBeGreaterThan(1300);
 });
+
+const bay = (id) => parking(positionStop({ id }));
+test("route planner follows road junctions, recovers from missed turns and reaches every stop", () => {
+  const garage = bay("grid-f1-racing"),
+    dock = bay("tx-flood");
+  const exit = navigate(garage, dock);
+  expect([...new Set(exit.path.map((p) => p.lane?.id).filter(Boolean))]).toEqual([
+    "pit",
+    "projects",
+    "marina",
+  ]);
+  expect(exit.total).toBeGreaterThan(1900);
+  expect(exit.path.some((p) => inLake(p.x, p.y, 22))).toBeFalsy();
+  const fork = navigate({ x: 2750, y: 4200, heading: 2.1 }, dock);
+  expect(fork.instruction).toMatch(/Right.*Lake Shore/i);
+  expect(fork.meters).toBeLessThan(24);
+  expect(navigate({ x: 2410, y: 4500, heading: 2.8 }, dock).instruction).toMatch(/U-turn/);
+  const reverse = navigate({ x: 1540, y: 4460, heading: -2.6 }, dock);
+  expect(reverse.path.some((p) => p.x === 1140 && p.y === 4080)).toBeTruthy();
+  for (const { id } of [...exhibits, ...districts]) {
+    const stop = bay(id);
+    const route = navigate({ ...start, heading: Math.PI }, stop);
+    expect(route.path.at(-1).x).toBeCloseTo(stop.x);
+    expect(route.path.at(-1).y).toBeCloseTo(stop.y);
+    expect(route.path.every((p, i) => !i || p.at >= route.path[i - 1].at)).toBeTruthy();
+  }
+  expect(onPitPad({ x: pit.apron, y: pit.y })).toBeFalsy();
+  expect(onPitPad(garage)).toBeTruthy();
+  for (const sign of [-1, 1]) expect(hitsPitWall(pit.x, pit.y + pit.wall * sign, 22)).toBeTruthy();
+  for (let x = pit.apron; x > pit.x - pit.halfLength - 30; x -= 10)
+    expect(hitsPitWall(x, pit.y, 22)).toBeFalsy();
+});
+
+async function enterPit(page) {
+  await page.click("#quickJump");
+  await expect(page.locator("#interactionPrompt")).toBeHidden();
+  await expect(page.locator("#checkpointDirection")).toContainText("drive in");
+  await page.keyboard.press("e");
+  await expect(page.locator("dialog")).toBeHidden();
+  await page.keyboard.down("w");
+  await page.locator("#garageStage:not([hidden]),dialog[open]").first().waitFor({ timeout: 15000 });
+  await page.keyboard.up("w");
+}
 
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
@@ -37,6 +91,7 @@ test("all project stops resolve and public links use HTTPS", () => {
 });
 
 test("tour loads 3D and effects, parks, opens GRID, and resumes", async ({ page }) => {
+  test.setTimeout(60000);
   const assets = [];
   page.on("response", (r) => {
     if (r.ok()) assets.push(r.url());
@@ -59,12 +114,11 @@ test("tour loads 3D and effects, parks, opens GRID, and resumes", async ({ page 
   await page.keyboard.press("r");
   await page.keyboard.press("v");
   await expect(page.locator("#driveView")).toHaveAttribute("data-camera", "close");
-  await page.click("#quickJump");
-  await expect(page.locator("#promptTitle")).toContainText("GRID");
-  await page.keyboard.press("e");
+  await enterPit(page);
   await expect(page.locator("#garageStage")).toBeVisible();
   await page.click("#skipGarage");
-  await expect(page.locator(".boost-reward")).toContainText("Boost unlocked");
+  await expect(page.locator("#boostValue")).toHaveText("LOCKED");
+  await expect(page.locator(".pit-leave")).toBeVisible();
   await expect.poll(() => page.locator("video").evaluate((v) => v.currentTime)).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Qualify" }).click();
   await expect(page.locator(".grid-still")).toHaveAttribute("src", /Training-Report.png$/);
@@ -81,6 +135,10 @@ test("tour loads 3D and effects, parks, opens GRID, and resumes", async ({ page 
     /AhadHashmani\/grid-f1-racing$/,
   );
   await page.keyboard.press("Escape");
+  await expect(page.locator("#garagePhase")).toHaveText("Fitting the booster");
+  await expect(page.locator("#boostValue")).toHaveText("LOCKED");
+  await expect(page.locator("#boostNotice")).toBeVisible({ timeout: 12000 });
+  await expect(page.locator("#boostValue")).toHaveText("100%");
   await expect(page.locator("#checkpointName")).toHaveText("TxFlood");
   await expect(page.locator("#driveView")).toBeFocused();
   await page.keyboard.down("Shift");
@@ -101,8 +159,11 @@ test("Canvas fallback can finish the full route without WebGL", async ({ page })
   await page.goto("/");
   await page.click("#startHighlights");
   for (const id of ["grid-f1-racing", "tx-flood", "roboticsops", "scorecastml"]) {
-    await page.click("#quickJump");
-    await page.click("#promptOpen");
+    if (id === "grid-f1-racing") await enterPit(page);
+    else {
+      await page.click("#quickJump");
+      await page.click("#promptOpen");
+    }
     await expect(page).toHaveURL(new RegExp("#project/" + id + "$"));
     await page.click("#dialogClose");
     await expect(page.locator("dialog")).toBeHidden();
@@ -138,8 +199,14 @@ test("touch layout, reduced motion and direct project access", async ({ browser 
   await expect(page.locator("#touchControls")).toBeVisible();
   await expect(page.locator('[data-control="boost"]')).toBeDisabled();
   await page.tap("#quickJump");
-  await page.tap("#promptOpen");
+  const pedal = await page.locator('[data-control="accelerate"]').boundingBox();
+  await page.mouse.move(pedal.x + pedal.width / 2, pedal.y + pedal.height / 2);
+  await page.mouse.down();
+  await page.waitForSelector("dialog[open]", { timeout: 15000 });
+  await page.mouse.up();
+  await expect(page.locator('[data-control="boost"]')).toBeDisabled();
   await expect(page.locator(".demo-link")).toBeVisible();
+  await page.tap(".pit-leave");
   await expect(page.locator('[data-control="boost"]')).toBeEnabled();
   await expect(page.locator("#garageStage")).toBeHidden();
   await page.close();
@@ -165,7 +232,8 @@ test("map travel opens the right campus, employer and project panels", async ({ 
     ["fifa", "stadium"],
   ]) {
     await page.click("#sceneMapToggle");
-    if (stop === "scorecastml") await page.getByRole("button", { name: "Park at ScorecastML" }).click();
+    if (stop === "scorecastml")
+      await page.getByRole("button", { name: "Travel to ScorecastML" }).click();
     else await page.click('[data-stop="' + stop + '"]');
     await page.click("#promptOpen");
     await expect(page.locator("dialog")).toHaveAttribute("data-scene", theme);
@@ -184,4 +252,21 @@ test("map travel opens the right campus, employer and project panels", async ({ 
     await page.click("#dialogClose");
     await expect(page.locator("dialog")).toBeHidden();
   }
+});
+
+test("Map can route to a destination without moving the car", async ({ page }) => {
+  await page.goto("/");
+  await page.click("#freeDrive");
+  const marker = page.locator("#miniMapCar");
+  const x = await marker.getAttribute("cx");
+  await page.click("#sceneMapToggle");
+  await page.click('[data-travel="route"]');
+  await page.click('[data-stop="education"]');
+  await expect(marker).toHaveAttribute("cx", x);
+  await expect(page.locator("#checkpointName")).toContainText("Education");
+  await expect(page.locator("#routeMiniMap .active-route")).toHaveAttribute("d", /^M.+L/);
+  await expect(page.locator("#interactionPrompt")).toBeHidden();
+  await page.click("#quickJump");
+  await expect(page.locator("#checkpointNav")).toBeHidden();
+  await expect(page.locator("#routeMiniMap .active-route")).toHaveAttribute("d", "");
 });

@@ -1,6 +1,7 @@
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import { animate, stagger } from "motion";
-import { setupAtlas, positionOnMap } from "./atlas.js";
+import { navigate } from "./navigation.js";
+import { setupAtlas, positionOnMap, drawMapRoute } from "./atlas.js";
 import { paintSunset } from "./sunset.js";
 
 import {
@@ -17,7 +18,7 @@ import {
 import {
   world, start, roads as ROAD_SEGMENTS, lanes, junctions as ROAD_INTERSECTIONS,
   buildings as BUILDINGS, stadium as STADIUM, fountain as FOUNTAIN,
-  positionStop, parking, reserved, inLake, tourCue, offset,
+  positionStop, parking, reserved, inLake, pit, onPitPad, hitsPitWall, offset,
 } from "./network.js";
 import { brand, decorateStop, gridMedia } from "./exhibits.js";
 const districts = districtData.map(positionStop);
@@ -164,6 +165,9 @@ const game = {
   boostCharge: 0,
   boostUnlocked: false,
   garage: null,
+  pitVisit: false,
+  navigation: null,
+  destination: null,
   effects: [],
   frameError: "",
   lastHudUpdate: 0,
@@ -803,6 +807,12 @@ function openSection(sectionId, route = sectionId) {
 
 function restoreDialogOrigin(origin) {
   if (!origin) return;
+  if (game.pitVisit) {
+    game.pitVisit=false;
+    showDrive(false,true);
+    startPitScene("install");
+    return;
+  }
   if (origin.view === "portfolio") showPortfolio(false, true);
   else showDrive(false, true);
   window.scrollTo({ top: origin.scrollY, behavior: "auto" });
@@ -902,7 +912,7 @@ function resetCar() {
   game.car.x = start.x;
   game.car.y = start.y;
   game.car.heading = game.routeMode === "highlights" ? Math.PI : 0;
-  if (game.routeMode === "highlights") game.car.y -= PARKING_BAY.offset;
+  if (game.routeMode === "route") game.car.heading = Math.atan2(game.destination.y-start.y,game.destination.x-start.x);
   game.car.speed = 0;
   game.car.steering = 0;
   game.car.visualSteer = 0;
@@ -1046,7 +1056,7 @@ function updateCar(dt) {
 
 function collidingBuildings(x, y) {
   const radius = 13 * WORLD_SCALE;
-  if (inLake(x,y,radius) || (x>4210 && x<4990 && y>260 && y<711)) return true;
+  if (hitsPitWall(x,y,radius) || inLake(x,y,radius) || (x>4210 && x<4990 && y>260 && y<711)) return true;
   for (const building of BUILDINGS) {
     const closestX = clamp(x, building.x, building.x + building.w);
     const closestY = clamp(y, building.y, building.y + building.d);
@@ -1115,11 +1125,27 @@ function distanceToSegment(x, y, segment) {
 }
 
 function updateInteraction() {
-  if (!game.driving || game.dialogOpen) return;
+  if (!game.driving || game.dialogOpen || game.garage) return;
   const checkpoint = getNextCheckpoint();
+  // Only the centre pad, reached by driving between the two walls, opens GRID.
+  if (onPitPad(game.car) && game.completedStop?.id !== "grid-f1-racing"
+      && (!checkpoint || checkpoint.id === "grid-f1-racing")) {
+    const stop = checkpoint || FREE_STOPS.find(p => p.id === "grid-f1-racing");
+    game.completedStop = stop;
+    game.car.speed = 0;
+    game.car.boosting = false;
+    game.car.steering = game.car.visualSteer = 0;
+    clearInput();
+    if (game.routeMode === "highlights") game.highlightIndex++;
+    if (game.routeMode === "route") game.routeMode = "free";
+    if (game.boostUnlocked) openProject(stop.id);
+    else startPitScene("showcase");
+    return;
+  }
   let closest = null;
   let closestRange = Infinity;
   const consider = (target) => {
+    if (target.id === "grid-f1-racing") return;
     const range = distance(game.car, target);
     const interactionRadius = ["checkpoint", "highlight"].includes(target.targetType)
       ? PARKING_BAY.interactionRadius
@@ -1135,7 +1161,7 @@ function updateInteraction() {
       closestRange = range;
     }
   };
-  if (checkpoint && game.routeMode === "highlights") {
+  if (checkpoint && ["highlights", "route"].includes(game.routeMode)) {
     consider(checkpoint);
   } else if (checkpoint && game.routeMode === "career") {
     for (const target of SCENE_CHECKPOINTS) {
@@ -1146,7 +1172,7 @@ function updateInteraction() {
     }
   }
   if (game.completedStop && distance(game.car, game.completedStop) > DRIVE.interactionExitRadius) game.completedStop = null;
-  if (game.routeMode !== "highlights" || !checkpoint) {
+  if (!["highlights","route"].includes(game.routeMode) || !checkpoint) {
     for (const destination of FREE_STOPS) {
       if (destination.id !== checkpoint?.id && destination.id !== game.completedStop?.id) consider(destination);
     }
@@ -1164,11 +1190,9 @@ function updateInteraction() {
     document.querySelector("#promptHint").textContent = isMobile.matches
       ? ["checkpoint", "highlight"].includes(next.targetType) ? "Tap Explore to view this stop" : "Tap Open"
       : ["checkpoint", "highlight"].includes(next.targetType) ? "Press E or Enter to view this stop" : "Press E or Enter to open";
-    document.querySelector("#promptOpen").innerHTML = next.id==="grid-f1-racing"&&!game.boostUnlocked
-      ? "ENTER GARAGE →" : ["checkpoint", "highlight"].includes(next.targetType)
+    document.querySelector("#promptOpen").innerHTML = ["checkpoint", "highlight"].includes(next.targetType)
       ? 'EXPLORE <span aria-hidden="true">↗</span>'
       : 'OPEN <span aria-hidden="true">↗</span>';
-    if(next.id==="grid-f1-racing"&&!game.boostUnlocked) document.querySelector("#promptHint").textContent=isMobile.matches?"Unlock boost":"Press E to unlock boost";
     if (game.previousPrompt !== next.id) {
       announce(isMobile.matches
         ? `Parked at ${next.shortTitle ?? next.title}. Tap to explore.`
@@ -1182,9 +1206,10 @@ function updateInteraction() {
 
 function openActivePrompt() {
   if (!game.activePrompt) return;
-  if (game.activePrompt.id === "grid-f1-racing" && !game.boostUnlocked) {
-    enterGarage();
-    return;
+  if (game.routeMode === "route") {
+    game.routeMode = "free";
+    game.destination = null;
+    updateCheckpointNavigation();
   }
   if (game.activePrompt.targetType === "highlight") {
     const exhibit = game.activePrompt;
@@ -1227,6 +1252,7 @@ function openActivePrompt() {
 }
 
 function getNextCheckpoint() {
+  if (game.routeMode === "route") return game.destination;
   if (game.routeMode === "highlights") {
     return SCENE_HIGHLIGHTS[game.highlightIndex] ?? null;
   }
@@ -1243,6 +1269,8 @@ function updateCheckpointNavigation() {
   const panel = document.querySelector("#checkpointNav");
   if (!panel) return;
   if (!game.driving || game.routeMode === "free") {
+    game.navigation=null;
+    drawMapRoute(null);
     panel.hidden = true;
     document.querySelector("#routeMiniMap").hidden = !game.driving;
     return;
@@ -1251,7 +1279,7 @@ function updateCheckpointNavigation() {
   const isHighlights = game.routeMode === "highlights";
   const miniMap = document.querySelector("#routeMiniMap");
   miniMap.hidden = false;
-  document.querySelector("#quickJump").hidden = !isHighlights || !getNextCheckpoint();
+  document.querySelector("#quickJump").hidden = (!isHighlights && game.routeMode!=="route") || !getNextCheckpoint();
   const checkpoint = getNextCheckpoint();
   const progress = document.querySelector("#checkpointProgress");
   const name = document.querySelector("#checkpointName");
@@ -1266,6 +1294,8 @@ function updateCheckpointNavigation() {
     : `${String(Math.min(routeIndex + 1, routeLength)).padStart(2, "0")} / ${String(routeLength).padStart(2, "0")} CHECKPOINTS`;
   fill.style.width = `${(routeIndex / routeLength) * 100}%`;
   if (!checkpoint) {
+    game.navigation=null;
+    drawMapRoute(null);
     name.textContent = isHighlights ? "Highlights complete" : "Career route complete";
     distanceLabel.textContent = `${routeLength} / ${routeLength}`;
     directionLabel.textContent = isHighlights ? "ALL FOUR EXHIBITS VISITED" : "ALL AREAS EXPLORED";
@@ -1275,27 +1305,24 @@ function updateCheckpointNavigation() {
   }
   arrow.hidden = false;
   name.textContent = checkpoint.title;
-  const cue = isHighlights && tourCue(game.car,checkpoint);
-  const deltaX = (cue || checkpoint).x - game.car.x;
-  const deltaY = (cue || checkpoint).y - game.car.y;
-  const remaining = cue?.remaining ?? Math.hypot(deltaX, deltaY);
-  const bearing = Math.atan2(deltaY, deltaX);
-  const relativeBearing = Math.atan2(
-    Math.sin(bearing - game.car.heading),
-    Math.cos(bearing - game.car.heading),
-  );
-  const angleDegrees = Math.abs(relativeBearing * 180 / Math.PI);
-  const parked = Math.abs(game.car.speed) < DRIVE.interactionSpeed;
+  const route = navigate(game.car,checkpoint);
+  game.navigation = route;
+  drawMapRoute(route);
+  if(game.routeMode==="route"){
+    progress.textContent="NAVIGATION";
+    fill.style.width="0%";
+  }
   const jump = document.querySelector("#quickJump");
-  const jumpCopy = game.activePrompt?.id === checkpoint.id ? "Open exhibit" : "Jump to stop";
+  const grid = checkpoint.id === "grid-f1-racing";
+  const nearPit = grid && distance(game.car,checkpoint)<360;
+  const jumpCopy = game.routeMode==="route" ? "End route" : grid ? "Jump to entrance" : "Jump to stop";
   if (jump.firstChild.textContent.trim() !== jumpCopy) jump.firstChild.textContent = jumpCopy + " ";
-  directionLabel.textContent = remaining < PARKING_BAY.interactionRadius
-    ? parked ? (isMobile.matches ? "TAP EXPLORE" : "PRESS E TO EXPLORE") : "SLOW DOWN TO PARK"
-    : angleDegrees < 22 ? "CONTINUE AHEAD" : relativeBearing > 0 ? "TURN RIGHT" : "TURN LEFT";
-  distanceLabel.textContent = remaining < PARKING_BAY.interactionRadius
-    ? parked ? "PARKED" : "ARRIVING"
-    : `${Math.round(remaining / 10)} m`;
-  arrow.style.transform = `rotate(${remaining < 20 ? 0 : relativeBearing}rad)`;
+  if(isHighlights && nearPit) jump.hidden=true;
+  distanceLabel.textContent = Math.round(route.total/10)+" m left";
+  directionLabel.textContent = (nearPit ? (isMobile.matches?"Hold ↑ to drive in":"Hold W to drive in")
+    : route.instruction + (route.meters>4?" · "+route.meters+" m":""));
+  arrow.textContent = route.symbol;
+
 }
 
 function resizeCanvas() {
@@ -4067,12 +4094,13 @@ function frame(timestamp) {
       }
     }
     if (game.garage) {
-      game.garage.elapsed += Math.min(.5,frameDuration/1000);
-      const t=game.garage.elapsed;
-      document.querySelector("#garagePhase").textContent = t<1.5 ? "Entering the GRID garage" : t<3.7 ? "Rotating the car" : t<5.5 ? "Fitting the booster" : "Boost unlocked";
-      document.querySelector("#garageProgress").style.transform = `scaleX(${Math.min(1,t/6.8)})`;
+      const stage=game.garage;
+      stage.elapsed += Math.min(.5,frameDuration/1000);
+      const t=stage.elapsed;
+      document.querySelector("#garagePhase").textContent = stage.kind==="showcase" ? "GRID · F1 Neuro Racing" : t<5.55 ? "Fitting the booster" : "Boost unlocked";
+      document.querySelector("#garageProgress").style.transform = `scaleX(${Math.min(1,(t-stage.start)/(stage.end-stage.start))})`;
       render();
-      if (t>=6.8) finishGarage();
+      if (t>=stage.end || !city || reducedMotion.matches) finishGarage();
       return;
     }
     if (game.driving && !game.dialogOpen && portfolioView.hidden) {
@@ -4084,6 +4112,7 @@ function frame(timestamp) {
         game.previousCamera.heading = game.camera.heading;
         updateCar(DRIVE.fixedStep);
         game.accumulator -= DRIVE.fixedStep;
+        if(game.garage || game.dialogOpen) {game.accumulator=0;break;}
       }
     }
     if (game.driving && !driveView.hidden) {
@@ -4242,7 +4271,7 @@ function configureTouchControls() {
   updateTouchControls();
   controls.querySelectorAll("[data-control]").forEach((button) => {
     button.addEventListener("pointerdown", (event) => {
-      if (!game.driving || game.dialogOpen) return;
+      if (!game.driving || game.dialogOpen || game.garage) return;
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
       game.pointers.set(event.pointerId, button.dataset.control);
@@ -4315,7 +4344,7 @@ function handleRoute() {
 
 function parkAt(stop) {
   resetCar();
-  game.car.x = game.camera.x = game.previousCamera.x = stop.x;
+  game.car.x = game.camera.x = game.previousCamera.x = stop.id === "grid-f1-racing" ? pit.apron : stop.x;
   game.car.y = game.camera.y = game.previousCamera.y = stop.y;
   game.car.heading = game.camera.heading = game.previousCamera.heading = stop.heading;
   updateInteraction();
@@ -4336,35 +4365,50 @@ function updateBoost() {
   document.querySelector("#boostHint").textContent=enabled?"SHIFT · boost":"GRID · unlock boost";
 }
 
-function enterGarage() {
+function startPitScene(kind) {
   clearInput();
   game.car.speed=0;
-  game.garage={elapsed:0};
-  document.querySelector("#garagePhase").textContent="Entering the GRID garage";
-  const stage=document.querySelector("#garageStage");
-  stage.hidden=false;
+  const showcase=kind==="showcase";
+  const start=showcase?1.55:3.65;
+  game.garage={kind,start,elapsed:start,end:showcase?3.65:6.8};
+  document.querySelector("#garagePhase").textContent=showcase?"GRID · F1 Neuro Racing":"Fitting the booster";
+  document.querySelector("#garageProgress").style.transform="scaleX(0)";
+  document.querySelector("#garageStage").hidden=false;
   driveView.classList.add("in-garage");
   document.querySelector(".topbar").inert=true;
-  document.querySelector("#skipGarage").focus();
+  const skip=document.querySelector("#skipGarage");
+  skip.textContent=showcase?"View project →":"Skip installation →";
+  skip.focus();
   if (!city || reducedMotion.matches) finishGarage();
 }
 
 function finishGarage() {
   if (!game.garage) return;
+  const {kind}=game.garage;
   game.garage=null;
-  game.boostUnlocked=true;
-  game.boostCharge=100;
-  updateBoost();
   document.querySelector("#garageStage").hidden=true;
   document.querySelector(".topbar").inert=false;
   driveView.classList.remove("in-garage");
   driveView.focus({preventScroll:true});
+  if(kind==="showcase"){
+    game.pitVisit=true;
+    awardSticker("grid-f1-racing");
+    openProject("grid-f1-racing");
+    const leave=element("button","pit-leave","Fit booster & return to drive →");
+    leave.addEventListener("click",()=>closeDialog());
+    dialogContent.querySelector(".stop-hero").append(leave);
+    return;
+  }
+  game.boostUnlocked=true;
+  game.boostCharge=100;
+  updateBoost();
+  updateCheckpointNavigation();
   render();
-  openActivePrompt();
-  const reward=element("div","boost-reward");
-  reward.append(element("strong","","Boost unlocked"),element("span","",isMobile.matches?"Hold B to reach the next stop faster.":"Hold Shift to reach the next stop faster."));
-  dialogContent.prepend(reward);
-  announce(reward.textContent);
+  const notice=document.querySelector("#boostNotice");
+  notice.textContent=isMobile.matches?"Boost unlocked · Hold B to boost":"Boost unlocked · Hold Shift to boost";
+  notice.hidden=false;
+  window.setTimeout(()=>{notice.hidden=true;},4500);
+  announce(notice.textContent);
 }
 
 function installEvents() {
@@ -4420,6 +4464,11 @@ function installEvents() {
   });
   document.querySelector("#engineAudioToggle").addEventListener("click", toggleEngineAudio);
   document.querySelector("#quickJump").addEventListener("click", () => {
+    if (game.routeMode==="route") {
+      game.destination=null;
+      setDriving(true,"free");
+      return;
+    }
     const exhibit = getNextCheckpoint();
     if (!exhibit?.contentId) return;
     if (game.activePrompt?.id === exhibit.id) return openActivePrompt();
@@ -4548,10 +4597,18 @@ function initialize() {
   });
   if (game.earnedStickers.size) safeStorage.set(STICKER_STORAGE_KEY, [...game.earnedStickers].join(","));
   getNextCheckpoint();
-  setupAtlas(SCENE_HIGHLIGHTS, FREE_STOPS, (stop) => {
+  setupAtlas(SCENE_HIGHLIGHTS, FREE_STOPS, (stop,route) => {
     mapLegend.classList.remove("is-open");
-    setDriving(true, "free");
-    parkAt(stop);
+    game.destination=route?stop:null;
+    clearInput();
+    setDriving(true, route?"route":"free");
+    if(!route) parkAt(stop);
+    else {
+      game.car.speed=0;
+      updateInteraction();
+      updateCheckpointNavigation();
+      announce("Route to "+stop.title+" started");
+    }
   });
   updateBoost();
   hydratePortfolioCopy();

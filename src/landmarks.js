@@ -369,3 +369,63 @@ export function dunk(scene, x, z) {
   limb([3.8, 5.55, 0.3], [2.9, 5.55, 0.3], 0.11);
   limb([-0.85, 0, -0.3], [-1.31, 1.6, -0.36], 0.21, 0.1, kit);
 }
+
+// Two open portals, a painted pit box, paired service walls and overhead lights.
+export function pitBuilding(scene,{put,strip,drum},pit){
+ const x=pit.x/10,z=pit.y/10,L=pit.halfLength/10,W=pit.wall/10;
+ const slate="#20293a", steel="#414e62", white="#fffcdf", red="#ff4c2f", mint="#56f2dd";
+ put(x,10,z,L*2+.8,.8,W*2+1.5,slate);
+ put(x,.037,z,L*2,.05,W*2,"#474f5b");
+ for(const side of [-1,1]){
+   const wall=z+side*W;
+   put(x,5,wall,L*2,10,.8,slate);
+   for(let j=-3;j<=3;j++){
+     const a=x+j*4;
+     put(a,4.5,wall-side*.42,3.78,8.8,.2,steel);
+     strip(a,6,wall-side*.55,3.68,.26,.12,red);
+     put(a,1.2,wall-side*1.05,3.65,2.4,1.35,"#162136");
+     for(let k=0;k<4;k++)put(a,.38+k*.5,wall-side*1.76,3.45,.38,.07,"#ce3629");
+     strip(a,9.49,z+side*4,2.95,.14,6,white);
+   }
+   for(const s of [-1,1]){
+     const door=x+s*L;
+     put(door,4.9,z+side*(W-.2),1.4,9.8,2.2,steel);
+     strip(door+s*.74,4.3,z+side*(W-.85),.14,8.6,.35,mint);
+     strip(door,4.3,z+side*(W-1.34),1.55,8.6,.12,mint);
+     for(let k=0;k<4;k++)drum(x+s*9,.46+k*.83,z+side*7,2,.76,2,"#17202e");
+   }
+   strip(x,.082,z+side*5.4,2*L+15,.025,.19,white);
+   strip(x,.081,z+side*5.85,2*L+15,.022,.45,red);
+   const gate=x+side*L;
+   put(gate,9.67,z,1.5,3.8,2*W+1.3,slate);
+   strip(gate,7.79,z,1.65,.16,2*W,mint);
+   strip(gate,11.58,z,1.65,.18,2*W+1.3,red);
+   placard(scene,gate+side*.78,9.68,z,20,3.45,(c,w,h)=>{
+     c.fillStyle="#101722";c.fillRect(0,0,w,h);
+     c.fillStyle=red;c.fillRect(40,30,18,h-60);
+     c.fillStyle="#fff";c.font="italic 900 128px Arial";c.fillText("GRID",82,135);
+     c.fillStyle=mint;c.font="bold 63px monospace";c.fillText("PIT LANE",485,111);
+     for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2===0)c.fillRect(865+30*i,29+30*j,30,30);
+   },side*Math.PI/2);
+ }
+ for(const dir of [-1,1])for(let i=0;i<12;i++)for(let j=0;j<2;j++)
+   strip(x+dir*(L+1+j*.84),.083,z-4.62+i*.84,.84,.02,.84,(i+j)%2?white:slate);
+}
+
+export function marinaEntrance(scene, {put,strip}) {
+ // Incoming drivers approach from the north. Leave both carriageways clear.
+ for(const x of [238,270]){
+   put(x,3.9,395,.37,7.8,.37,"#24394b");
+   strip(x,7.8,395,.59,.3,.59,"#affff4");
+ }
+ put(254,8,395,32.5,.45,.44,"#263449");
+ placard(scene,254,8.4,394.6,25,4.4,(c,w,h)=>{
+   c.fillStyle="#103343";c.fillRect(0,0,w,h);c.strokeStyle="#75efdb";c.lineWidth=6;c.strokeRect(5,5,w-10,h-10);
+   c.fillStyle="#fff";c.font="bold 72px Arial";c.fillText("TxFlood",48,91);c.fillText("↗",888,112);
+   c.fillStyle="#88f1e6";c.font="bold 39px monospace";c.fillText("LAKE SHORE DRIVE    /    PIER 01",50,146);
+ },Math.PI);
+ for(const x of [174,183,192,212,221,230]){
+   put(x,1.55,396,.26,3.1,.26,"#584536");
+   strip(x,3.22,396,.53,.42,.53,"#ffecb4");
+ }
+}

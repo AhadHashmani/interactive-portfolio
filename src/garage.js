@@ -161,9 +161,7 @@ export function buildGarage(environment) {
   function draw(renderer, camera, car, t, aspect) {
     if (car.parent !== scene) scene.add(car);
     car.scale.setScalar(1);
-    const entry = smooth(t, 0.25, 1.55);
-    car.position.set(0, 0.137, -8.8 * (1 - entry));
-    for (let i = 0; i < 4; i++) car.getObjectByName("wheel-spin-" + i).rotation.x = entry * 25;
+    car.position.set(0, 0.137, 0);
     car.rotation.set(0, Math.PI * 2 * smooth(t, 1.55, 3.65), 0);
     shutter.position.y = 3 + 6.4 * smooth(t, 0, 1);
     const arrival = smooth(t, 0, 1.9),
@@ -177,7 +175,7 @@ export function buildGarage(environment) {
     );
     camera.lookAt(0, 0.82, car.position.z - 1.68 * close);
     camera.updateProjectionMatrix();
-    const walk = smooth(t, 2.9, 4.42),
+    const walk = smooth(t, 3.65, 4.58),
       kneel = smooth(t, 4.13, 4.94) - smooth(t, 5.79, 6.6),
       fit = smooth(t, 4.6, 5.48),
       release = smooth(t, 5.58, 6.38);

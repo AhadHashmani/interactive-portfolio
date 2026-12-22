@@ -10,7 +10,8 @@ export const junctions = [
   [460, 94],
   [720, 250],
   [460, 588],
-  [202, 412],
+  [202, 464],
+  [410, 330], [285, 396], [265, 434], [114, 408],
   [895, 352],
 ].map(([x, y]) => ({ x: x * 10, y: y * 10 }));
 const routes = [
@@ -20,13 +21,15 @@ const routes = [
     "#ff8253",
     [
       [460, 330],
-      [403, 330],
-      [355, 330, "grid-f1-racing", 1],
-      [310, 344],
-      [265, 401],
-      [233, 412],
-      [202, 412, "tx-flood", 1],
-      [145, 412],
+      [427,330],
+      [410,330],
+      [363,375],
+      [318,376],
+      [285,396],
+      [265,434],
+      [202,464],
+      [145,440],
+      [114,408],
       [85, 381],
       [65, 322],
       [72, 259, "roboticsops", -1],
@@ -39,6 +42,12 @@ const routes = [
       [460, 94],
     ],
   ],
+  ["pit","PIT LANE","#ff5440",[
+    [410,330],[384,330],[355,330,"grid-f1-racing",1],[331,330],[299,350],[285,396],
+  ]],
+  ["marina","LAKE SHORE DRIVE","#52deed",[
+    [265,434],[245,413],[225,411],[202,411,"tx-flood",1],[170,411],[141,417],[114,408],
+  ]],
   [
     "experience",
     "EXPERIENCE HIGHWAY",
@@ -87,8 +96,8 @@ const routes = [
     "SOUTH LOOP",
     "#c2a3ff",
     [
-      [202, 412],
-      [224, 478],
+      [202, 464],
+      [224, 504],
       [285, 551, "ecoli-capstone", -1],
       [353, 602],
       [460, 588],
@@ -179,7 +188,7 @@ export function parking(entry) {
   const p = stops.get(entry.id);
   return {
     ...entry,
-    ...offset(p, 84 * p.side),
+    ...offset(p, entry.id==="grid-f1-racing" ? 0 : 84 * p.side),
     heading: p.heading,
     parkingRoad: p.segment,
     parkingAlong: 0,
@@ -225,23 +234,12 @@ for (let x = 290; x < world.width - 210; x += 435)
     });
   }
 
-// Find a point ahead on the highlight road, so guidance follows the bend.
-export function tourCue(car, target) {
-  const path = lanes[0].line,
-    goal = stops.get(target.id);
-  let nearest = path[0],
-    gap = Infinity;
-  for (const p of path) {
-    const d = Math.hypot(p.x - car.x, p.y - car.y);
-    if (d < gap) {
-      nearest = p;
-      gap = d;
-    }
-  }
-  const remaining = goal.along - nearest.along;
-  if (gap > 260 || remaining < 245) return null;
-  const ahead = path.find((p) => p.along >= nearest.along + 215);
-  return (
-    ahead && { ...offset(ahead, 84 * target.parkingSide), remaining: remaining + Math.max(0, gap - 84) }
-  );
+
+// The garage has open ends along the x axis. The centre pad is inside both doors.
+export const pit = {x:3550,y:3300,halfLength:143,wall:101,apron:3830};
+export function hitsPitWall(x,y,r) {
+  return Math.abs(x-pit.x)<pit.halfLength+r && Math.abs(Math.abs(y-pit.y)-pit.wall)<r+6;
+}
+export function onPitPad(car){
+  return Math.abs(car.x-pit.x)<=30 && Math.abs(car.y-pit.y)<pit.wall-24;
 }
