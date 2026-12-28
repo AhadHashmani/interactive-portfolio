@@ -46,8 +46,8 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
 
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color,
-    metalness: 0.22,
-    roughness: 0.14,
+    metalness: 0.32,
+    roughness: 0.21,
     clearcoat: 1,
     clearcoatRoughness: 0.08,
     reflectivity: 0.7,
@@ -73,7 +73,7 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
   });
   const tireMat = new THREE.MeshStandardMaterial({
     color: 0x13131a,
-    roughness: 0.96,
+    roughness: 0.79,
     metalness: 0.02,
   });
   const rimMat = new THREE.MeshPhysicalMaterial({
@@ -250,6 +250,24 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
     group.add(end);
   }
 
+  const wingLabel = document.createElement("canvas");
+  wingLabel.width = 768;
+  wingLabel.height = 96;
+  const word = wingLabel.getContext("2d")!;
+  word.fillStyle = "#fff9ea";
+  word.textAlign = "center";
+  word.font = "italic 900 86px Arial";
+  word.fillText("G  R  I  D     /     0 1", 384, 79, 721);
+  const decalMap = new THREE.CanvasTexture(wingLabel);
+  decalMap.colorSpace = THREE.SRGBColorSpace;
+  const wingDecal = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.19, 0.142),
+    new THREE.MeshBasicMaterial({ map: decalMap, transparent: true, depthWrite: false }),
+  );
+  wingDecal.rotation.y = Math.PI;
+  wingDecal.position.set(0, 0.97, rwZ - 0.131);
+  group.add(wingDecal);
+
   // Floor + diffuser strakes
   const floor = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.035, 2.6), carbonMat);
   floor.position.set(0, 0.085, 0.02);
@@ -267,7 +285,27 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
   group.add(rain);
 
   // Wheels — wider F1 slicks + compound stripe
-  const tireGeo = new THREE.CylinderGeometry(0.355, 0.355, 0.38, 48);
+  // A lathed shoulder picks up narrow highlights as the tire rolls.
+  const tireGeo = new THREE.LatheGeometry(
+    [
+      [0.181, -0.17],
+      [0.22, -0.19],
+      [0.3, -0.19],
+      [0.331, -0.182],
+      [0.351, -0.158],
+      [0.355, -0.134],
+      [0.355, 0.134],
+      [0.351, 0.158],
+      [0.331, 0.182],
+      [0.3, 0.19],
+      [0.22, 0.19],
+      [0.181, 0.17],
+    ].map(([r, y]) => new THREE.Vector2(r, y)),
+    48,
+  );
+  const lockGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.053, 8);
+  const lipGeo = new THREE.TorusGeometry(0.198, 0.009, 6, 40);
+  const hubMat = new THREE.MeshStandardMaterial({ color: 0xc48a44, metalness: 0.73, roughness: 0.22 });
   const rimGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.4, 32);
   const stripeGeo = new THREE.TorusGeometry(0.301, 0.012, 8, 48);
   const axles: [number, number, number][] = [
@@ -276,7 +314,7 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
     [-0.78, 0.355, -1.2],
     [0.78, 0.355, -1.2],
   ];
-  const spokeGeo = new THREE.BoxGeometry(0.1, 0.032, 0.27);
+  const spokeGeo = new THREE.BoxGeometry(0.026, 0.019, 0.37);
   for (const [i, [x, y, z]] of axles.entries()) {
     const steeringKnuckle = new THREE.Group();
     steeringKnuckle.name = `steering-knuckle-${i}`;
@@ -290,11 +328,17 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
     const band = new THREE.Mesh(stripeGeo, yellowMat);
     band.rotation.y = Math.PI / 2;
     band.position.x = Math.sign(x) * 0.192;
-    wheel.add(tire, rim, band);
+    const lip = new THREE.Mesh(lipGeo, rimMat);
+    lip.rotation.y = Math.PI / 2;
+    lip.position.x = Math.sign(x) * 0.205;
+    const lock = new THREE.Mesh(lockGeo, hubMat);
+    lock.rotation.z = Math.PI / 2;
+    lock.position.x = Math.sign(x) * 0.226;
+    wheel.add(tire, rim, band, lip, lock);
     for (let spoke = 0; spoke < 5; spoke++) {
       const spokeMesh = new THREE.Mesh(spokeGeo, rimMat);
       spokeMesh.rotation.x = (spoke * Math.PI) / 5;
-      spokeMesh.position.x = Math.sign(x) * 0.187;
+      spokeMesh.position.x = Math.sign(x) * 0.208;
       wheel.add(spokeMesh);
     }
     steeringKnuckle.add(wheel);

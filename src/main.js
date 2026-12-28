@@ -1179,6 +1179,7 @@ function updateInteraction() {
   }
   const next = closest && Math.abs(game.car.speed) < DRIVE.interactionSpeed ? closest : null;
   driveView.classList.toggle("parked",!!next);
+  driveView.classList.toggle("pit-approach",Math.abs(game.car.x-pit.x)<540 && Math.abs(game.car.y-pit.y)<140);
   if (game.activePrompt === next && document.querySelector("#interactionPrompt").hidden === !next) return;
   game.activePrompt = next;
   const prompt = document.querySelector("#interactionPrompt");

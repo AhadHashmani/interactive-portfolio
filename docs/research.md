@@ -13,7 +13,7 @@ These projects informed design decisions. Their code and assets are not bundled.
 
 ## Campus and landmarks
 
-[UT Austin’s Tower history](https://tower.utexas.edu/history/) informed the campus silhouette, clock faces and limestone palette. The street layout compresses Austin and Houston landmarks into a fictional driving loop. The TxFlood shoreline, gauge and scenarios are illustrative. The GRID garage uses the portfolio car throughout the installation, followed by the owner’s recorded demonstration.
+[UT Austin’s Tower history](https://tower.utexas.edu/history/) informed the campus silhouette, clock faces and limestone palette. The street layout compresses Austin and Houston landmarks into a fictional driving loop. The TxFlood shoreline, gauge and scenarios are illustrative. The GRID garage uses the portfolio car throughout the installation, after the owner’s recorded demonstration.
 
 ## Project evidence
 
@@ -25,3 +25,11 @@ These projects informed design decisions. Their code and assets are not bundled.
 ## Runtime references
 
 [Three.js](https://github.com/mrdoob/three.js) provides WebGL rendering and instancing. [JoltPhysics.js](https://github.com/jrouwe/JoltPhysics.js) provides rigid-body dynamics for fragments. [Effekseer for WebGL](https://github.com/effekseer/EffekseerForWebGL) plays a short ring on hard collisions. [Motion](https://github.com/motiondivision/motion) handles staggered text and dialog transitions. Each optional effect can fail independently of navigation.
+
+## Rendering references
+
+- [Three.js Water](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/objects/Water.js) supplies the mirror camera, clip plane and reflection texture. The lake combines this installed add-on with a local normal map, shoreline shading, a distance-based reflection refresh rate and moving boats.
+- [Three.js InstancedMesh](https://github.com/mrdoob/three.js/blob/dev/src/objects/InstancedMesh.js) batches facade panels, trees and shoreline rocks. City batches are grouped by map tile so the camera can cull them.
+- [Three.js UnrealBloomPass](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/postprocessing/UnrealBloomPass.js) and [pmndrs/postprocessing](https://github.com/pmndrs/postprocessing) provided references for thresholding and combining light effects. This project implements a small HDR pass with mip-level sampling in [optics.js](../src/optics.js).
+- [three-good-godrays](https://github.com/Ameobea/three-good-godrays) provided a reference for integrating light along view rays. The local pass samples the sun shadow map up to the scene depth and packs scattering into the alpha channel of the bloom target. No additional renderer or third-party effect package is installed.
+- [Surface maps](../src/surfaces.js) are generated from seeded periodic noise. The material set includes base color, normals and roughness for asphalt, pavement and grass.

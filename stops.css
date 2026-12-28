@@ -459,3 +459,6 @@ body:has(.in-garage) .topbar {
   #driveView #checkpointName {font-size:13px}
   #driveView #boostNotice {bottom:26%;font-size:13px}
 }
+#driveView.is-driving.pit-approach :is(.atmosphere-control,.camera-control) { display:none }
+#driveView.is-driving.pit-approach .scene-toolbar {left:auto;right:4vw}
+#dialogTitle[tabindex="-1"]:focus {outline:none}

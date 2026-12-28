@@ -1,17 +1,17 @@
 import * as T from "three";
+import { surface } from "./surfaces.js";
+import { lakeView } from "./lakeside.js";
 import { lanes, junctions, offset, world, lake } from "./network.js";
 
-export function buildRoads(scene, asphalt, strip) {
-  const lawn = new T.Mesh(
-    new T.PlaneGeometry(1600, 1400),
-    new T.MeshLambertMaterial({ color: 0x789367 }),
-  );
+export function buildRoads(scene, strip) {
+  const lawn = new T.Mesh(new T.PlaneGeometry(1600, 1400), surface("grass"));
   lawn.position.set(world.width / 20, -0.045, world.height / 20);
   lawn.rotation.x = -Math.PI / 2;
+  lawn.receiveShadow = true;
   scene.add(lawn);
   // Shared edge vertices keep the shoulders continuous through a turn.
-  const paving = new T.MeshLambertMaterial({ color: 0xc4a88a });
-  const tar = new T.MeshLambertMaterial({ map: asphalt });
+  const paving = surface("pavers");
+  const tar = surface("road");
   const roadPaint = new T.MeshBasicMaterial({ vertexColors: true });
   const paintVertices = [],
     colors = [];
@@ -34,7 +34,9 @@ export function buildRoads(scene, asphalt, strip) {
       geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
       geometry.setIndex(idx);
       geometry.computeVertexNormals();
-      scene.add(new T.Mesh(geometry, material));
+      const mesh = new T.Mesh(geometry, material);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
     }
     ribbon(146, -0.022, paving);
     ribbon(129, 0, tar);
@@ -208,29 +210,11 @@ export function campus(scene, { put, strip, drum }) {
   }
 }
 
-export function waterfront(scene, { put, strip, drum }) {
+export function waterfront(scene, { put, strip, drum }, hdr) {
   const x = lake.x / 10,
     z = lake.y / 10;
   drum(x, -0.02, z, 140, 0.18, 104, "#c6af83");
-  const water = new T.Mesh(
-    new T.CircleGeometry(1, 96),
-    new T.ShaderMaterial({
-      uniforms: { time: { value: 0 } },
-      vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `uniform float time;varying vec2 v;void main(){
-      float r=length(v-.5)*2.;
-      float k=sin(460.*v.y+3.*sin(61.*v.x+time)+time*1.8)+sin(113.*v.y+46.*v.x-time);
-      vec3 c=mix(vec3(.014,.14,.21),vec3(.06,.48,.51),smoothstep(.32,1.,r));
-      c+=.08*k*vec3(.1,.56,.7)+smoothstep(1.65,1.96,k)*vec3(.76,.8,.7);
-      gl_FragColor=vec4(c,1.);
-      #include <colorspace_fragment>
-    }`,
-    }),
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.scale.set(67, 49, 1);
-  water.position.set(x, 0.105, z);
-  scene.add(water);
+  const water = lakeView(scene, x, z, hdr);
   for (let j = 0; j < 36; j++)
     put(x, 0.42, 396 - j * 0.53, j > 28 ? 13 : 5, 0.43, 0.5, j % 3 ? "#a67856" : "#ce9963");
   for (let i = 0; i < 6; i++)
@@ -239,23 +223,7 @@ export function waterfront(scene, { put, strip, drum }) {
       strip(x + s * 2.25, 2.1, 396 - i * 3.46, 0.32, 0.17, 0.32, "#ffe3a4");
       if (i < 5) put(x + s * 2.25, 1.5, 394.3 - i * 3.46, 0.09, 0.08, 3.5, "#eac091");
     }
-  for (let j = 0; j < 4; j++) {
-    const bx = 166 + j * 21,
-      bz = 340 + (j % 2) * 24;
-    put(bx, 0.45, bz, 2.2, 0.78, 6.7, "#f2ede1");
-    put(bx, 4, bz, 0.12, 8, 0.12, "#c8c4c3");
-    for (let k = 0; k < 14; k++)
-      put(
-        bx + 0.08,
-        1.2 + 0.46 * k,
-        bz - 1.45 + k * 0.1,
-        0.12,
-        0.51,
-        3.05 - k * 0.21,
-        j % 2 ? "#ff6e47" : "#e2f5f2",
-      );
-  }
-  return water.material.uniforms.time;
+  return water;
 }
 
 export function stadiumDetails(scene, ax, az, { put, strip, drum }) {
@@ -371,61 +339,114 @@ export function dunk(scene, x, z) {
 }
 
 // Two open portals, a painted pit box, paired service walls and overhead lights.
-export function pitBuilding(scene,{put,strip,drum},pit){
- const x=pit.x/10,z=pit.y/10,L=pit.halfLength/10,W=pit.wall/10;
- const slate="#20293a", steel="#414e62", white="#fffcdf", red="#ff4c2f", mint="#56f2dd";
- put(x,10,z,L*2+.8,.8,W*2+1.5,slate);
- put(x,.037,z,L*2,.05,W*2,"#474f5b");
- for(const side of [-1,1]){
-   const wall=z+side*W;
-   put(x,5,wall,L*2,10,.8,slate);
-   for(let j=-3;j<=3;j++){
-     const a=x+j*4;
-     put(a,4.5,wall-side*.42,3.78,8.8,.2,steel);
-     strip(a,6,wall-side*.55,3.68,.26,.12,red);
-     put(a,1.2,wall-side*1.05,3.65,2.4,1.35,"#162136");
-     for(let k=0;k<4;k++)put(a,.38+k*.5,wall-side*1.76,3.45,.38,.07,"#ce3629");
-     strip(a,9.49,z+side*4,2.95,.14,6,white);
-   }
-   for(const s of [-1,1]){
-     const door=x+s*L;
-     put(door,4.9,z+side*(W-.2),1.4,9.8,2.2,steel);
-     strip(door+s*.74,4.3,z+side*(W-.85),.14,8.6,.35,mint);
-     strip(door,4.3,z+side*(W-1.34),1.55,8.6,.12,mint);
-     for(let k=0;k<4;k++)drum(x+s*9,.46+k*.83,z+side*7,2,.76,2,"#17202e");
-   }
-   strip(x,.082,z+side*5.4,2*L+15,.025,.19,white);
-   strip(x,.081,z+side*5.85,2*L+15,.022,.45,red);
-   const gate=x+side*L;
-   put(gate,9.67,z,1.5,3.8,2*W+1.3,slate);
-   strip(gate,7.79,z,1.65,.16,2*W,mint);
-   strip(gate,11.58,z,1.65,.18,2*W+1.3,red);
-   placard(scene,gate+side*.78,9.68,z,20,3.45,(c,w,h)=>{
-     c.fillStyle="#101722";c.fillRect(0,0,w,h);
-     c.fillStyle=red;c.fillRect(40,30,18,h-60);
-     c.fillStyle="#fff";c.font="italic 900 128px Arial";c.fillText("GRID",82,135);
-     c.fillStyle=mint;c.font="bold 63px monospace";c.fillText("PIT LANE",485,111);
-     for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2===0)c.fillRect(865+30*i,29+30*j,30,30);
-   },side*Math.PI/2);
- }
- for(const dir of [-1,1])for(let i=0;i<12;i++)for(let j=0;j<2;j++)
-   strip(x+dir*(L+1+j*.84),.083,z-4.62+i*.84,.84,.02,.84,(i+j)%2?white:slate);
+export function pitBuilding(scene, { put, strip, drum }, pit) {
+  const x = pit.x / 10,
+    z = pit.y / 10,
+    L = pit.halfLength / 10,
+    W = pit.wall / 10;
+  const slate = "#20293a",
+    steel = "#414e62",
+    white = "#fffcdf",
+    red = "#ff4c2f",
+    mint = "#56f2dd";
+  put(x, 10, z, L * 2 + 0.8, 0.8, W * 2 + 1.5, slate);
+  put(x, 0.037, z, L * 2, 0.05, W * 2, "#474f5b");
+  for (const side of [-1, 1]) {
+    const wall = z + side * W;
+    put(x, 5, wall, L * 2, 10, 0.8, slate);
+    for (let j = -3; j <= 3; j++) {
+      const a = x + j * 4;
+      put(a, 4.5, wall - side * 0.42, 3.78, 8.8, 0.2, steel);
+      strip(a, 6, wall - side * 0.55, 3.68, 0.26, 0.12, red);
+      put(a, 1.2, wall - side * 1.05, 3.65, 2.4, 1.35, "#162136");
+      for (let k = 0; k < 4; k++)
+        put(a, 0.38 + k * 0.5, wall - side * 1.76, 3.45, 0.38, 0.07, "#ce3629");
+      strip(a, 9.49, z + side * 4, 2.95, 0.14, 6, white);
+    }
+    for (const s of [-1, 1]) {
+      const door = x + s * L;
+      put(door, 4.9, z + side * (W - 0.2), 1.4, 9.8, 2.2, steel);
+      strip(door + s * 0.74, 4.3, z + side * (W - 0.85), 0.14, 8.6, 0.35, mint);
+      strip(door, 4.3, z + side * (W - 1.34), 1.55, 8.6, 0.12, mint);
+      for (let k = 0; k < 4; k++) drum(x + s * 9, 0.46 + k * 0.83, z + side * 7, 2, 0.76, 2, "#17202e");
+    }
+    strip(x, 0.082, z + side * 5.4, 2 * L + 15, 0.025, 0.19, white);
+    strip(x, 0.081, z + side * 5.85, 2 * L + 15, 0.022, 0.45, red);
+    const gate = x + side * L;
+    put(gate, 9.67, z, 1.5, 3.8, 2 * W + 1.3, slate);
+    strip(gate, 7.79, z, 1.65, 0.16, 2 * W, mint);
+    strip(gate, 11.58, z, 1.65, 0.18, 2 * W + 1.3, red);
+    placard(
+      scene,
+      gate + side * 0.78,
+      9.68,
+      z,
+      20,
+      3.45,
+      (c, w, h) => {
+        c.fillStyle = "#101722";
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = red;
+        c.fillRect(40, 30, 18, h - 60);
+        c.fillStyle = "#fff";
+        c.font = "italic 900 128px Arial";
+        c.fillText("GRID", 82, 135);
+        c.fillStyle = mint;
+        c.font = "bold 63px monospace";
+        c.fillText("PIT LANE", 485, 111);
+        for (let i = 0; i < 4; i++)
+          for (let j = 0; j < 4; j++)
+            if ((i + j) % 2 === 0) c.fillRect(865 + 30 * i, 29 + 30 * j, 30, 30);
+      },
+      (side * Math.PI) / 2,
+    );
+  }
+  for (const dir of [-1, 1])
+    for (let i = 0; i < 12; i++)
+      for (let j = 0; j < 2; j++)
+        strip(
+          x + dir * (L + 1 + j * 0.84),
+          0.083,
+          z - 4.62 + i * 0.84,
+          0.84,
+          0.02,
+          0.84,
+          (i + j) % 2 ? white : slate,
+        );
 }
 
-export function marinaEntrance(scene, {put,strip}) {
- // Incoming drivers approach from the north. Leave both carriageways clear.
- for(const x of [238,270]){
-   put(x,3.9,395,.37,7.8,.37,"#24394b");
-   strip(x,7.8,395,.59,.3,.59,"#affff4");
- }
- put(254,8,395,32.5,.45,.44,"#263449");
- placard(scene,254,8.4,394.6,25,4.4,(c,w,h)=>{
-   c.fillStyle="#103343";c.fillRect(0,0,w,h);c.strokeStyle="#75efdb";c.lineWidth=6;c.strokeRect(5,5,w-10,h-10);
-   c.fillStyle="#fff";c.font="bold 72px Arial";c.fillText("TxFlood",48,91);c.fillText("↗",888,112);
-   c.fillStyle="#88f1e6";c.font="bold 39px monospace";c.fillText("LAKE SHORE DRIVE    /    PIER 01",50,146);
- },Math.PI);
- for(const x of [174,183,192,212,221,230]){
-   put(x,1.55,396,.26,3.1,.26,"#584536");
-   strip(x,3.22,396,.53,.42,.53,"#ffecb4");
- }
+export function marinaEntrance(scene, { put, strip }) {
+  // Incoming drivers approach from the north. Leave both carriageways clear.
+  for (const x of [238, 270]) {
+    put(x, 3.9, 395, 0.37, 7.8, 0.37, "#24394b");
+    strip(x, 7.8, 395, 0.59, 0.3, 0.59, "#affff4");
+  }
+  put(254, 8, 395, 32.5, 0.45, 0.44, "#263449");
+  placard(
+    scene,
+    254,
+    8.4,
+    394.6,
+    25,
+    4.4,
+    (c, w, h) => {
+      c.fillStyle = "#103343";
+      c.fillRect(0, 0, w, h);
+      c.strokeStyle = "#75efdb";
+      c.lineWidth = 6;
+      c.strokeRect(5, 5, w - 10, h - 10);
+      c.fillStyle = "#fff";
+      c.font = "bold 72px Arial";
+      c.fillText("TxFlood", 48, 91);
+      c.fillText("↗", 888, 112);
+      c.fillStyle = "#88f1e6";
+      c.font = "bold 39px monospace";
+      c.fillText("LAKE SHORE DRIVE    /    PIER 01", 50, 146);
+    },
+    Math.PI,
+  );
+  for (const x of [174, 183, 192, 212, 221, 230]) {
+    put(x, 1.55, 396, 0.26, 3.1, 0.26, "#584536");
+    strip(x, 3.22, 396, 0.53, 0.42, 0.53, "#ffecb4");
+  }
 }

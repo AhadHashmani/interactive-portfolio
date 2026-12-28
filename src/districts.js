@@ -1,7 +1,18 @@
 import * as T from "three";
-import { buildRoads, campus, stadiumDetails, waterfront, logoBoard, dunk, pitBuilding, marinaEntrance } from "./landmarks.js";
-import {pit} from "./network.js";
-import {routeMarkers} from "./route-markers.js";
+import { nightLights } from "./night-lights.js";
+import { atmosphereDome } from "./sky.js";
+import {
+  buildRoads,
+  campus,
+  stadiumDetails,
+  waterfront,
+  logoBoard,
+  dunk,
+  pitBuilding,
+  marinaEntrance,
+} from "./landmarks.js";
+import { pit } from "./network.js";
+import { routeMarkers } from "./route-markers.js";
 
 function paint(w, h, draw) {
   const c = document.createElement("canvas");
@@ -89,13 +100,14 @@ export function buildDistricts(scene, layout, lights) {
   const roundGeo = new T.CylinderGeometry(0.5, 0.5, 1, 48);
   const object = new T.Object3D();
   const solid = new T.MeshLambertMaterial(),
-    lit = new T.MeshBasicMaterial();
+    lit = new T.MeshBasicMaterial({ color: new T.Color(1.72, 1.72, 1.72) });
   function put(x, y, z, w, h, d, color, angle = 0, geometry = boxGeo, material = solid) {
     object.position.set(x, y, z);
     object.rotation.set(0, angle, 0);
     object.scale.set(w, h, d);
     object.updateMatrix();
-    const key = geometry.uuid + material.uuid;
+    // Partition the static instances into tiles for view and shadow culling.
+    const key = geometry.uuid + material.uuid + ":" + Math.floor(x / 110) + ":" + Math.floor(z / 110);
     if (!batches.has(key)) batches.set(key, { geometry, material, items: [] });
     batches.get(key).items.push([object.matrix.clone(), new T.Color(color)]);
   }
@@ -112,44 +124,12 @@ export function buildDistricts(scene, layout, lights) {
     scene.add(board);
     labels.push(board);
   }
-  const sky = new T.Mesh(
-    new T.SphereGeometry(520, 36, 22),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      uniforms: {
-        top: { value: new T.Color() },
-        bottom: { value: new T.Color() },
-        sun: { value: new T.Color() },
-      },
-      vertexShader: `varying vec3 ray;
-      void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 ray; uniform vec3 top,bottom,sun;
-      void main(){
-        vec3 n=normalize(ray);
-        float r=distance(n,normalize(vec3(-1.,.185,-.27)));
-        vec3 col=mix(bottom,top,smoothstep(-.05,.46,n.y));
-        col+=sun*(.24*exp(-5.*r)+1.-smoothstep(.069,.071,r));
-        gl_FragColor=vec4(col,1.);
-        #include <colorspace_fragment>
-      }`,
-    }),
-  );
-  scene.add(sky);
-  scene.fog = new T.FogExp2(0xffb382, 0.0062);
-  const ground = paint(256, 256, (c, w, h) => {
-    c.fillStyle = "#454252";
-    c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 13000; i++) {
-      c.fillStyle = random() > 0.5 ? "#fbd4b317" : "#15152636";
-      c.fillRect(random() * w, random() * h, 1 + random() * 1.5, 1);
-    }
-  });
-  ground.wrapS = ground.wrapT = T.RepeatWrapping;
-  buildRoads(scene, ground, strip);
+  const sky = atmosphereDome(scene);
+  scene.fog = new T.FogExp2(0xffb382, 0.0044);
+  buildRoads(scene, strip);
   const kit = { put, strip, drum };
   campus(scene, kit);
-  const waterTime = waterfront(scene, kit);
+  const waterUpdate = waterfront(scene, kit, layout.hdr);
   // Individually scaled glass and terracotta buildings, colonnades and stepped roofs.
   const panes = paint(512, 512, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
@@ -167,7 +147,12 @@ export function buildDistricts(scene, layout, lights) {
         c.fillRect(x, y + 55, 32, 9);
       }
   });
-  const glass = new T.MeshLambertMaterial({ map: panes });
+  const glass = new T.MeshStandardMaterial({
+    map: panes,
+    roughness: 0.27,
+    metalness: 0.26,
+    emissiveMap: panes,
+  });
   function building(x, z, w, h, d, color, i) {
     put(x, h / 2, z, w, h, d, i % 2 ? "#d1b29b" : "#9da7bb", 0, boxGeo, glass);
     const floors = Math.max(2, Math.floor(h / 4));
@@ -226,10 +211,26 @@ export function buildDistricts(scene, layout, lights) {
       s,
       crownGeo,
     );
-    drum(a + 0.5, 0.135, b + 0.5, s * 0.93, 0.025, s * 0.7, "#525447");
+    for (let j = 0; j < 6; j++) {
+      const t = j * 2.4 + a,
+        h = s * (0.65 + random() * 0.57);
+      put(
+        a + Math.sin(t) * s * 0.38,
+        s * 0.97 + random() * s * 0.52,
+        b + Math.cos(t) * s * 0.36,
+        h * 0.82,
+        h * 0.91,
+        h * 0.88,
+        ["#49603a", "#5d8047", "#75904e", "#396148"][j % 4],
+        t,
+        crownGeo,
+      );
+    }
   }
+  const lamps = [];
   for (const { x, y } of layout.lamps) {
     if ((Math.abs(x - 4600) < 260 && y < 1750) || (Math.abs(x - 8500) < 370 && y < 3150)) continue;
+    lamps.push([x / 10, y / 10, 19]);
     put(x / 10, 4, y / 10, 0.16, 8, 0.16, "#2e3245");
     put(x / 10, 8, y / 10, 2, 0.21, 0.5, "#373648");
     strip(x / 10, 7.85, y / 10, 1.9, 0.12, 0.45, "#fff1a3");
@@ -262,9 +263,11 @@ export function buildDistricts(scene, layout, lights) {
       10,
       signTexture(p.shortTitle, p.color, "DISTRICT  /  " + p.number, p.number, p.id),
     );
+  for (const x of [174, 183, 192, 212, 221, 230]) lamps.push([x, 396, 9]);
+  const illuminate = nightLights(scene, lamps);
   const showRoute = routeMarkers(scene);
-  pitBuilding(scene,kit,pit);
-  marinaEntrance(scene,kit);
+  pitBuilding(scene, kit, pit);
+  marinaEntrance(scene, kit);
   let gauge;
   const parcels = [];
   for (const p of layout.exhibits) {
@@ -358,6 +361,8 @@ export function buildDistricts(scene, layout, lights) {
       batch.setMatrixAt(i, matrix);
       batch.setColorAt(i, color);
     });
+    batch.castShadow = batch.receiveShadow = material !== lit;
+    batch.computeBoundingSphere();
     scene.add(batch);
   }
   const bay = new T.Group();
@@ -380,10 +385,10 @@ export function buildDistricts(scene, layout, lights) {
   smoke.frustumCulled = false;
   scene.add(smoke);
   const themes = {
-    "golden-hour": [0x756490, 0xffb17c, 0xffe2a1, 1.45, 1.66, 1.15],
-    midday: [0x388bd2, 0xc6eeff, 0xffffff, 1.9, 2.3, 0.28],
-    "blue-hour": [0x172553, 0xb6809a, 0xff996a, 0.86, 0.73, 0.61],
-    night: [0x050920, 0x263056, 0x202442, 0.38, 0.25, 0.32],
+    "golden-hour": [0x305c97, 0xf6bf96, 0xffdb8d, 1.53, 3.35, 0.44],
+    midday: [0x2969b0, 0xc1e0f4, 0xfff4da, 1.64, 3.12, 0.32],
+    "blue-hour": [0x1c3371, 0xd69591, 0xff9669, 0.98, 1.38, 0.46],
+    night: [0x03091c, 0x263456, 0x344869, 0.62, 0.72, 0.42],
   };
   let atmosphere;
   function update(game, target, camera) {
@@ -394,7 +399,16 @@ export function buildDistricts(scene, layout, lights) {
       uniforms.top.value.set(top);
       uniforms.bottom.value.set(bottom);
       uniforms.sun.value.set(sun);
-      scene.fog.color.set(bottom);
+      scene.fog.color.set(bottom).lerp(new T.Color(top), 0.22);
+      const night = atmosphere === "night";
+      const day = atmosphere === "midday";
+      uniforms.sunDir.value
+        .set(-1, day ? 0.85 : night ? 0.42 : atmosphere === "blue-hour" ? 0.09 : 0.24, -0.41)
+        .normalize();
+      scene.environmentIntensity = night ? 0.22 : day ? 0.75 : 0.57;
+      lights.key.color.set(night ? 0x8097e5 : day ? 0xfff5de : 0xffd4a2);
+      lights.hemi.color.set(night ? 0xa8b7ff : 0xd5e4ff);
+      lights.hemi.groundColor.set(night ? 0x545372 : 0xb8a38c);
       lights.hemi.intensity = ambient;
       lights.key.intensity = key;
       lights.rim.intensity = rim;
@@ -408,7 +422,11 @@ export function buildDistricts(scene, layout, lights) {
     parcels.forEach((parcel, i) => {
       parcel.position.z = parcel.userData.origin + ((i * 1.4 + game.visualTime * 0.9) % 4.2) - 2.1;
     });
-    waterTime.value = game.visualTime;
+    const focus = lights.key.target.position;
+    focus.set(Math.round(game.car.x / 20) * 2, 0, Math.round(game.car.y / 20) * 2);
+    lights.key.position.copy(focus).addScaledVector(sky.material.uniforms.sunDir.value, 139);
+    sky.material.uniforms.time.value = game.visualTime;
+    waterUpdate(game.visualTime, lights.key, atmosphere === "night");
     sky.position.copy(camera.position);
     const view = new T.Vector3();
     camera.getWorldDirection(view);
@@ -417,6 +435,7 @@ export function buildDistricts(scene, layout, lights) {
       board.visible = delta.dot(view) > 8 && delta.length() < 94;
       board.rotation.y = Math.atan2(-delta.x, -delta.z);
     }
+    illuminate(game);
     showRoute(game.navigation);
     bay.visible = !!target;
     if (target) {

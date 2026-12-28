@@ -26,9 +26,11 @@ Playwright builds into a temporary directory, starts a loopback server on port 8
 
 ## Explore
 
-**Start tour** points the car down Project Expressway. Drive about 105 metres to the first bay or select **Jump to stop**. Slow down beside the cyan Formula car and press **E** or choose **Enter garage**. The crew installs a booster, then the GRID panel opens with a recorded demo, four screenshots, the [playable app](https://ahadhashmani.github.io/grid-f1-racing/) and the [source](https://github.com/AhadHashmani/grid-f1-racing).
+**Start tour** points the car toward GRID. Hold **W** to drive the 105 metres through the checkered entrance, or choose **Jump to entrance** and drive the final 28 metres. The pit box stops the car and opens the GRID showcase with a video, four screenshots, the [playable app](https://ahadhashmani.github.io/grid-f1-racing/) and the [source](https://github.com/AhadHashmani/grid-f1-racing).
 
-Continue along the bends to TxFlood, RoboticsOps and ScorecastML. **Free drive** starts facing Experience Highway. **Map** shows 17 stops across five roads covering nearly four kilometres. Select a pin or its matching list entry to park there in free drive.
+Close the project to watch the crew fit the booster. Drive out the far end and follow the mint chevrons to the right turn onto Lake Shore Drive. Park by the pier to explore TxFlood, then continue to RoboticsOps and ScorecastML.
+
+**Map** lists 17 stops on seven roads covering 4.3 km. Choose **Set route** and select a pin for turn-by-turn guidance from the current location. The route updates if you miss a turn. **Fast travel** takes you to a parking space, or to the entrance at GRID. **Free drive** starts facing Experience Highway.
 
 | Control | Action |
 | --- | --- |
@@ -42,13 +44,18 @@ Continue along the bends to TxFlood, RoboticsOps and ScorecastML. **Free drive**
 | R | Reset to the plaza |
 | Escape | Close details |
 
-On touchscreens, hold **B** to boost. Boost recharges when released and stays unlocked until reload. Opening GRID from the archive leaves boost locked. Skipping the animation, using reduced motion or using Canvas grants the upgrade immediately on garage entry. Select the AH mark to return to the launch screen. Engine audio is opt-in. Checkpoint and sticker progress stay in the current browser.
+On touchscreens, hold **B** to boost. Boost recharges when released and stays unlocked until reload. Opening GRID from the archive leaves boost locked. Reduced motion and the Canvas fallback skip the installation animation. The upgrade is still granted only after closing the project in the pit lane. Select the AH mark to return to the launch screen. Engine audio is opt-in. Checkpoint and sticker progress stay in the current browser.
+
+## Rendering
+
+The WebGL drive uses tile-based instancing, procedural surface maps, directional shadows, animated clouds and a reflecting lake. Try **Golden**, **Day**, **Blue** and **Night** from the driving toolbar. On WebGL 2 devices with floating-point color buffers, a quarter-resolution pass combines bloom with shadow-based volumetric lighting before color grading. Devices without that extension retain textured water, shadows and direct scene rendering. The static launch illustration and the Canvas fallback use a separate drawing path.
 
 ## Implementation
 
 - [Content](src/content.js) holds five roles, UT Austin education, LaunchCode coursework, 23 project records, skills and activities. Project links use `#project/<id>`. Keep source qualifications, fork status and synthetic-data limitations visible. No private contact fields or résumé files are bundled.
 - [Road network](src/network.js) defines the curves, parking locations, water and collision layout shared by the renderer and [interactive map](src/atlas.js). [Landmarks](src/landmarks.js) builds the lake, pier, campus, stadium details and dunk sculpture.
 - [Garage](src/garage.js) choreographs the car and mechanic. [Exhibits](src/exhibits.js) and [stop styles](stops.css) customize the project panels. The GRID video and screenshot resources load on demand.
+- [Navigation](src/navigation.js) routes along shared road junctions and caches shortest paths by destination. [Route markers](src/route-markers.js) draw the next portion of that route.
 - [Driving and navigation](src/main.js) share a 60 Hz fixed-step simulation between the Three.js scene and the older Canvas fallback. Physics coordinates use decimetres. Steering response, coasting, drift, boost and camera easing are tunable in that module.
 - [City renderer](src/city.js) sets up the vehicle, environment lighting, cameras, wheel animation, contact shadow and optional collision effects. [Districts](src/districts.js) batches repeated geometry and builds façades, roads, signs, trees, stadium and exhibits. [Sunset](src/sunset.js) draws the opening skyline on resize.
 - [GRID modules](src/grid/) adapt the original car and collision effects from Ahad’s racing project. Jolt simulates debris and Effekseer draws impact flashes. They load on entering the 3D drive and are skipped for reduced motion. The player uses the fixed-step arcade controller. Motion animates launch text and project details.

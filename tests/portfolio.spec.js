@@ -93,13 +93,21 @@ test("all project stops resolve and public links use HTTPS", () => {
 test("tour loads 3D and effects, parks, opens GRID, and resumes", async ({ page }) => {
   test.setTimeout(60000);
   const assets = [];
+  const shaderErrors = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && /WebGL|shader|framebuffer/i.test(msg.text()))
+      shaderErrors.push(msg.text().slice(-450));
+  });
   page.on("response", (r) => {
     if (r.ok()) assets.push(r.url());
   });
   await page.goto("/");
   await expect(page.locator("#driveView")).toHaveClass(/has-city/);
   await page.click("#startHighlights");
-  await expect.poll(() => assets.some((url) => url.endsWith("impact-ring.efk"))).toBeTruthy();
+  // Software WebGL can spend several seconds compiling the first HDR frame.
+  await expect
+    .poll(() => assets.some((url) => url.endsWith("impact-ring.efk")), { timeout: 15000 })
+    .toBeTruthy();
   await expect
     .poll(() => assets.some((url) => url.includes("jolt-physics") && url.endsWith(".wasm")))
     .toBeTruthy();
@@ -145,6 +153,7 @@ test("tour loads 3D and effects, parks, opens GRID, and resumes", async ({ page 
   await expect(page.locator("#speedValue")).not.toHaveText("000");
   await expect(page.locator("#boostValue")).not.toHaveText("100%");
   await page.keyboard.up("Shift");
+  expect(shaderErrors).toEqual([]);
   await page.click(".wordmark");
   await expect(page.locator("#welcomeCard")).toBeVisible();
 });
