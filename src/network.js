@@ -77,7 +77,7 @@ const routes = [
   ],
   [
     "education",
-    "UNIVERSITY AVENUE",
+    "UNIVERSITY LANE",
     "#ffab69",
     [
       [460, 330],

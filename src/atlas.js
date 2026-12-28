@@ -44,11 +44,10 @@ export function setupAtlas(highlights, stops, visit) {
       "stroke-width": 1.4,
     }),
   );
-  mini.querySelectorAll(".mini-stop").forEach((dot, i) => {
-    const [x, y] = project(highlights[i]);
-    dot.setAttribute("cx", x);
-    dot.setAttribute("cy", y);
-    dot.setAttribute("r", 2.45);
+  highlights.forEach((stop) => {
+    const [cx, cy] = project(stop);
+    const dot = shape(mini, "circle", { class: "mini-stop", cx, cy, r: 2.25 });
+    mini.insertBefore(dot, mini.querySelector("#miniMapCar"));
   });
   shape(svg, "circle", {
     id: "atlasCar",

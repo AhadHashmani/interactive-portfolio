@@ -12,7 +12,7 @@ export const profile = {
 
 export const districts = [
   { id: "experience", title: "Experience Highway", shortTitle: "Experience", number: "01", color: "#b9e68a", tagline: "Roles, teams & real-world problem solving" },
-  { id: "education", title: "Education Avenue", shortTitle: "Education", number: "02", color: "#8bd8ba", tagline: "A foundation built in Austin" },
+  { id: "education", title: "University Lane", shortTitle: "UT Austin", number: "02", color: "#8bd8ba", tagline: "A foundation built in Austin" },
   { id: "projects", title: "Project Expressway", shortTitle: "Projects", number: "03", color: "#d4a5f5", tagline: "Experiments, prototypes & technical work" },
   { id: "skills", title: "Skills Garage", shortTitle: "Skills", number: "04", color: "#efbd76", tagline: "Tools connected to evidence" },
   { id: "contact", title: "Contact Pit Stop", shortTitle: "Contact", number: "05", color: "#8bd8e2", tagline: "Open a conversation" },
@@ -193,18 +193,18 @@ export const projects = [
   {
     id: "roboticsops",
     title: "RoboticsOps",
-    summary: "A warehouse-orchestration prototype repository with Claude tool-use logic, FastAPI endpoints, and a Streamlit dashboard for simulated robot and task workflows.",
+    summary: "I built RoboticsOps through the NVIDIA Developer Program to explore how a language model could coordinate a simulated warehouse fleet.",
     status: "Prototype · simulated data",
     category: "AI & systems",
     technologies: ["Python", "Claude API", "FastAPI", "Streamlit", "Docker"],
     link: repo("RoboticsOps"),
     featured: true,
-    note: "Robot states and task metrics are mock/static; integration and runnability claims need verification. This is not presented as a deployed robotics system.",
+    note: "The agent, API and dashboard each run with their own sample data.",
     highlightOrder: 2,
     story: {
-      problem: "Warehouse task orchestration needs a clear way to coordinate work and inspect robot states.",
-      built: "Created a prototype with Claude tool-use logic, FastAPI endpoints, and a Streamlit view of task workflows.",
-      evidence: "The visible robot states and task metrics are mock/static. Deployment, integration, and runnability are unverified.",
+      problem: "Which robot is available for a pickup, and does it have enough charge?",
+      built: "I defined tools for Claude to check status, assign tasks and estimate completion times.",
+      evidence: "The FastAPI prototype tracks four vehicles in memory. A separate Streamlit dashboard displays simulated tasks.",
     },
   },
   {
@@ -227,18 +227,18 @@ export const projects = [
   {
     id: "tx-flood",
     title: "TxFlood",
-    summary: "A flood-monitoring prototype for six Austin-area stream gauges, using USGS and NWS API clients, composite risk scoring, and anomaly detection.",
-    status: "Prototype · operational results unverified",
+    summary: "For my Computational Engineering capstone, I built a Python monitor that combines stream and weather data across six Austin-area gauges.",
+    status: "Capstone prototype",
     category: "Data engineering",
     technologies: ["Python", "USGS API", "NOAA NWS API", "NumPy", "pandas"],
     link: repo("tx-flood"),
     featured: true,
-    note: "Historical anomaly baselines are synthetic; validated warning performance is not recorded.",
+    note: "The model uses configured stage thresholds and a synthetic 180-day baseline. Warning accuracy has not been validated.",
     highlightOrder: 1,
     story: {
-      problem: "Monitoring six Austin-area streams calls for a compact view of gauge and weather signals.",
-      built: "Prototyped USGS and NWS API clients, composite risk scoring, and anomaly detection.",
-      evidence: "Historical anomaly baselines are synthetic. Operational performance and warning quality are unverified.",
+      problem: "How can one screen show changing stream conditions and flag gaps in the data?",
+      built: "I combined USGS stream data and National Weather Service observations into a weighted score for each gauge.",
+      evidence: "The Colorado River registered 1,390 cfs. Its extreme anomaly score exposed a limitation of using the same synthetic history for rivers and creeks.",
     },
     demoScenarios: [
       { id: "lower", label: "Illustrative lower water", level: 0.32, detail: "Schematic level only · not a live reading" },
@@ -428,9 +428,9 @@ export const exhibits = [
   { id: "foodscope", type: "experience", contentId: "foodscope", title: "FoodScope AI", kicker: "DATA & MARKETING", mark: "FS", visual: "foodscope", color: "#e8a480" },
   { id: "axiom", type: "experience", contentId: "axiom", title: "Axiom Finance", kicker: "DATA ENGINEERING", mark: "A", visual: "finance", color: "#8bb8e7" },
   { id: "ecoli-capstone", type: "project", contentId: "ecoli-capstone", title: "Austin E. coli Capstone", kicker: "WATERSHED DATA SCIENCE", mark: "H₂O", visual: "water", color: "#8bd8e2" },
-  { id: "roboticsops", type: "project", contentId: "roboticsops", title: "RoboticsOps", kicker: "WAREHOUSE PROTOTYPE", mark: "R", visual: "robot", color: "#d4a5f5" },
+  { id: "roboticsops", type: "project", contentId: "roboticsops", title: "RoboticsOps", kicker: "NVIDIA DEVELOPER PROGRAM", mark: "R", visual: "robot", color: "#d4a5f5" },
   { id: "scorecastml", type: "project", contentId: "scorecastml", title: "ScorecastML", kicker: "NBA PREDICTION", mark: "S", visual: "basketball", color: "#edb478" },
-  { id: "tx-flood", type: "project", contentId: "tx-flood", title: "TxFlood", kicker: "AUSTIN WATERSHEDS", mark: "TX", visual: "flood", color: "#8bd8e2" },
+  { id: "tx-flood", type: "project", contentId: "tx-flood", title: "TxFlood", kicker: "COMPUTATIONAL ENGINEERING CAPSTONE", mark: "TX", visual: "flood", color: "#8bd8e2" },
 ];
 
 export const skillGroups = [

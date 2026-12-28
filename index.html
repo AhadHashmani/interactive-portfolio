@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#111813" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Ahad Hashmani — Portfolio Drive" />
-    <meta property="og:description" content="Four Austin project stops, one original portfolio drive. Browse the work without driving." />
+    <meta property="og:description" content="Tour four projects, UT Austin and five work experiences. Browse the work without driving." />
     <meta property="og:image" content="/social-preview.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
@@ -104,16 +104,12 @@
 
         <aside class="route-minimap" id="routeMiniMap" hidden aria-label="Small route map">
           <span class="route-minimap-title">CITY MAP</span>
-          <svg viewBox="0 0 120 78" role="img" aria-label="Austin roads and the four project stops">
+          <svg viewBox="0 0 120 78" role="img" aria-label="Austin roads and portfolio tour stops">
             <path class="mini-road" />
             <path class="mini-road-edge" />
-            <circle class="mini-stop" id="miniStopGrid" cx="45.5" cy="31" r="3" />
-            <circle class="mini-stop" id="miniStopTxFlood" cx="38" cy="31" r="3" />
-            <circle class="mini-stop" id="miniStopRobotics" cx="31" cy="31" r="3" />
-            <circle class="mini-stop" id="miniStopScorecast" cx="24" cy="31" r="3" />
             <circle class="mini-car" id="miniMapCar" cx="53" cy="34" r="3.5" />
           </svg>
-          <span class="route-minimap-legend"><i></i> your car <b>·</b> <i class="mini-stop-key"></i> exhibit</span>
+          <span class="route-minimap-legend"><i></i> your car <b>·</b> <i class="mini-stop-key"></i> stop</span>
         </aside>
 
         <aside class="map-legend" id="mapLegend" aria-label="Map districts">
@@ -136,7 +132,7 @@
         <section class="welcome-card" id="welcomeCard" aria-labelledby="welcomeTitle">
           <div class="eyebrow"><span class="signal"></span>Austin, Texas <i></i> 30°16′ N &nbsp; 97°44′ W</div>
           <h1 id="welcomeTitle">Portfolio<br><em>Drive</em><span class="speed-bars" aria-hidden="true"></span></h1>
-          <p class="welcome-copy">I’m Ahad, a data scientist and engineer.<br>Explore my work behind the wheel.</p>
+          <p class="welcome-copy">I’m Ahad, a data scientist and engineer.<br>Drive through my projects, studies and work.</p>
           <div class="welcome-actions">
             <button class="button button-primary" id="startHighlights" type="button">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2h2v20H5zM8 3h14l-3 5 3 5H8z"/></svg>Start tour
@@ -268,6 +264,7 @@
     <dialog class="content-dialog" id="contentDialog" aria-labelledby="dialogTitle">
       <div class="dialog-top">
         <span class="dialog-kicker" id="dialogKicker">DESTINATION / 01</span>
+        <button id="tourNext" type="button" hidden></button>
         <button class="dialog-close" id="dialogClose" type="button" aria-label="Close details">×</button>
       </div>
       <div class="dialog-content" id="dialogContent"></div>
@@ -295,9 +292,9 @@
         <h3>Selected project records</h3>
         <ul>
           <li><a href="https://github.com/AhadHashmani/Ecoli-Concentration-Austin-Data-Science-CAPSTONE">Austin E. coli capstone</a> — water-quality and weather analysis; larger reported outcomes remain unresolved.</li>
-          <li><a href="https://github.com/AhadHashmani/RoboticsOps">RoboticsOps</a> — orchestration prototype; simulated data and integration claims require verification.</li>
+          <li><a href="https://github.com/AhadHashmani/RoboticsOps">RoboticsOps</a> — simulated warehouse fleet project through the NVIDIA Developer Program.</li>
           <li><a href="https://github.com/AhadHashmani/scorecastml">ScorecastML</a> — NBA outcome-prediction repository; results were not reproduced.</li>
-          <li><a href="https://github.com/AhadHashmani/tx-flood">TxFlood</a> — watershed monitoring prototype; operational results are unverified.</li>
+          <li><a href="https://github.com/AhadHashmani/tx-flood">TxFlood</a> — Computational Engineering capstone monitoring six Austin-area gauges.</li>
         </ul>
         <p>Skills listed in the resume include Python, SQL, R, JavaScript, statistics, forecasting, ETL, Airflow, PostgreSQL, Tableau, Sigma, and visualization tools.</p>
         <p><a href="https://www.linkedin.com/in/ahadhashmani">LinkedIn</a> · <a href="https://github.com/AhadHashmani">GitHub</a></p>

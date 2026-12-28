@@ -87,11 +87,17 @@ function motif(kind) {
     case "stadium":
       return (
         '<ellipse cx="145" cy="66" rx="121" ry="42"/><ellipse cx="145" cy="66" rx="78" ry="19"/><path d="M24 66l14 62q108 64 214 0l14-62"/>' +
-        repeat(12, (i) => `<path d="M${40 + i * 19} ${83 + 25 * Math.sin((i * Math.PI) / 11)}v43"/>`)
+        repeat(
+          12,
+          (i) => `<path d="M${40 + i * 19} ${83 + 25 * Math.sin((i * Math.PI) / 11)}v43"/>`,
+        )
       );
     case "nodes":
       return repeat(6, (i) =>
-        repeat(4, (j) => `<path stroke-width="1.3" d="M44 ${18 + i * 29}L150 ${35 + j * 39}L248 90"/>`),
+        repeat(
+          4,
+          (j) => `<path stroke-width="1.3" d="M44 ${18 + i * 29}L150 ${35 + j * 39}L248 90"/>`,
+        ),
       );
     case "pitch":
       return '<rect x="22" y="18" width="245" height="146"/><circle cx="145" cy="91" r="30"/><path d="M145 18v146M22 54h43v74H22M267 54h-43v74h43"/>';
@@ -137,7 +143,13 @@ export function gridMedia(container, reduced) {
   const still = el("img", "grid-still");
   still.hidden = true;
   const tabs = el("div", "grid-chapters");
-  const sources = ["", "01-Track-Editor", "02-Learning-Lab", "03-Training-Report", "04-Champion-Race"];
+  const sources = [
+    "",
+    "01-Track-Editor",
+    "02-Learning-Lab",
+    "03-Training-Report",
+    "04-Champion-Race",
+  ];
   const names = ["Demo", "Build", "Learn", "Qualify", "Race"];
   const descriptions = [
     "",
@@ -165,4 +177,99 @@ export function gridMedia(container, reduced) {
   frame.append(tabs, video, still);
   container.append(frame);
   select(0);
+}
+
+// Archived monitor output, 2026-11-21. See the pinned README in docs/research.md.
+// Site, configured stage (ft), fraction (%), model label, score, discharge z, synthetic.
+const gauges = [
+  ["Colorado River · Austin", 28, 57, "High", "0.611", "+4.7", false],
+  ["Shoal Creek · Steck Ave", 8.5, 66, "Elevated", "0.587", "+1.2", true],
+  ["Wilbarger Creek", 10, 60, "Elevated", "0.470", "−0.8", true],
+  ["Waller Creek · 38th St", 7, 23, "Elevated", "0.374", "+2.4", true],
+  ["Shoal Creek · W 12th St", 9, 20, "Normal", "0.190", "−1.5", false],
+  ["Barton Creek · SH 71", 13, 17, "Normal", "0.182", "−1.2", false],
+];
+
+export function floodSnapshot() {
+  const panel = el("section", "snapshot flood-snapshot");
+  panel.setAttribute("aria-label", "Archived TxFlood output");
+  const header = el("header", "");
+  const source = el("a", "", "Terminal output ↗");
+  source.href =
+    "https://github.com/AhadHashmani/tx-flood/blob/204c25e99399dedf4abf82e346abc58230626f56/README.md#example-terminal-output";
+  source.target = "_blank";
+  source.rel = "noreferrer";
+  header.append(el("strong", "", "Austin watershed"), source);
+  const details = el("div", "gauge-inspector");
+  details.setAttribute("aria-live", "polite");
+  const list = el("div", "gauge-list");
+  list.setAttribute("role", "group");
+  list.setAttribute("aria-label", "Select a gauge to inspect the model inputs");
+  const labels = el("div", "gauge-line gauge-head");
+  for (const name of ["Gauge", "Stage", "Model", "Score"]) labels.append(el("span", "", name));
+  panel.append(
+    header,
+    el("small", "", "Archived run · 21 Nov 2026, 23:05 UTC · Demo only"),
+    labels,
+    list,
+    details,
+  );
+  const buttons = gauges.map(([name, stage, pct, level, score, z, fallback]) => {
+    const row = el("button", "gauge-line");
+    row.type = "button";
+    row.dataset.level = level;
+    const meter = el("span", "gauge-percent", pct + "%");
+    meter.style.setProperty("--pct", pct + "%");
+    const site = el("span", "", name);
+    if (fallback) site.append(el("small", "synthetic", "Sim"));
+    row.append(site, meter, el("span", "model-level", level), el("span", "", score));
+    const origin = fallback ? "Synthetic fallback" : "USGS";
+    row.setAttribute(
+      "aria-label",
+      `${name}, ${origin}, ${pct}% of configured stage, ${level}, score ${score}`,
+    );
+    row.addEventListener("click", () => {
+      for (const button of buttons) button.setAttribute("aria-pressed", String(button === row));
+      details.replaceChildren(
+        el("strong", "", name),
+        el("span", "", `${origin}  ·  Stage threshold ${stage} ft  ·  24h discharge z ${z}`),
+      );
+    });
+    list.append(row);
+    return row;
+  });
+  buttons[0].click();
+  panel.append(
+    el(
+      "small",
+      "",
+      "Sim marks synthetic readings. Rainfall was missing and stored as zero. Model labels are for demonstration only.",
+    ),
+  );
+  return panel;
+}
+
+export function fleetSnapshot() {
+  const panel = el("section", "snapshot fleet-snapshot");
+  panel.setAttribute("aria-label", "Simulated vehicle battery levels");
+  const header = el("header", "");
+  header.append(el("strong", "", "Warehouse fleet"), el("small", "", "FastAPI · sample data"));
+  const fleet = el("div", "fleet-list");
+  for (const [id, state, charge] of [
+    ["001", "Active", 85],
+    ["002", "Active", 92],
+    ["003", "Idle", 78],
+    ["004", "Charging", 45],
+  ]) {
+    const vehicle = el("div", "");
+    vehicle.style.setProperty("--pct", charge + "%");
+    vehicle.append(
+      el("strong", "", "AGV-" + id),
+      el("span", "", charge + "%"),
+      el("small", "", state),
+    );
+    fleet.append(vehicle);
+  }
+  panel.append(header, fleet);
+  return panel;
 }

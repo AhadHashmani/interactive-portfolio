@@ -13,7 +13,7 @@ These projects informed design decisions. Their code and assets are not bundled.
 
 ## Campus and landmarks
 
-[UT Austin’s Tower history](https://tower.utexas.edu/history/) informed the campus silhouette, clock faces and limestone palette. The street layout compresses Austin and Houston landmarks into a fictional driving loop. The TxFlood shoreline, gauge and scenarios are illustrative. The GRID garage uses the portfolio car throughout the installation, after the owner’s recorded demonstration.
+[UT Austin’s Tower history](https://tower.utexas.edu/history/) informed the campus silhouette, clock faces and limestone palette. The street layout compresses Austin and Houston landmarks into a fictional driving loop. The TxFlood shoreline and water-level scenarios are illustrative. The GRID garage uses the portfolio car throughout the installation, after the owner’s recorded demonstration.
 
 ## Project evidence
 
@@ -33,3 +33,8 @@ These projects informed design decisions. Their code and assets are not bundled.
 - [Three.js UnrealBloomPass](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/postprocessing/UnrealBloomPass.js) and [pmndrs/postprocessing](https://github.com/pmndrs/postprocessing) provided references for thresholding and combining light effects. This project implements a small HDR pass with mip-level sampling in [optics.js](../src/optics.js).
 - [three-good-godrays](https://github.com/Ameobea/three-good-godrays) provided a reference for integrating light along view rays. The local pass samples the sun shadow map up to the scene depth and packs scattering into the alpha channel of the bloom target. No additional renderer or third-party effect package is installed.
 - [Surface maps](../src/surfaces.js) are generated from seeded periodic noise. The material set includes base color, normals and roughness for asphalt, pavement and grass.
+
+## Project previews
+
+- [TxFlood terminal output, 21 November 2026](https://github.com/AhadHashmani/tx-flood/blob/204c25e99399dedf4abf82e346abc58230626f56/README.md#example-terminal-output) supplies the six gauge readings, scores, 24-hour z-scores and fallback labels. The interactive panel redraws the archived output with the configured thresholds from the same README. Three readings are synthetic, the rainfall field was missing, and the long-term anomaly baseline is synthetic.
+- [RoboticsOps sample fleet](https://github.com/AhadHashmani/RoboticsOps/blob/95c678f9e71f81f0a1bed44407a34ec8f5e765cd/README.md#whats-real) supplies the four FastAPI vehicle states and battery levels. The portfolio renders these values locally. The capstone and NVIDIA Developer Program descriptions come from Ahad.

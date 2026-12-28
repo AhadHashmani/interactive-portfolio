@@ -1,6 +1,6 @@
 # Portfolio Drive
 
-Explore Ahad Hashmani’s work in data science, analytics and engineering through a short drive or a conventional portfolio. The opening screen links directly to four projects. **View portfolio** opens the résumé, research, project archive and contact links without requiring a drive.
+Explore Ahad Hashmani’s work in data science, analytics and engineering through a ten-stop drive or a conventional portfolio. The opening screen links directly to four projects. **View portfolio** opens the résumé, research, project archive and contact links without requiring a drive.
 
 ![Portfolio Drive with an original GRID car and a sunset over Austin](public/social-preview.jpg)
 
@@ -28,7 +28,7 @@ Playwright builds into a temporary directory, starts a loopback server on port 8
 
 **Start tour** points the car toward GRID. Hold **W** to drive the 105 metres through the checkered entrance, or choose **Jump to entrance** and drive the final 28 metres. The pit box stops the car and opens the GRID showcase with a video, four screenshots, the [playable app](https://ahadhashmani.github.io/grid-f1-racing/) and the [source](https://github.com/AhadHashmani/grid-f1-racing).
 
-Close the project to watch the crew fit the booster. Drive out the far end and follow the mint chevrons to the right turn onto Lake Shore Drive. Park by the pier to explore TxFlood, then continue to RoboticsOps and ScorecastML.
+Close the project to watch the crew fit the booster. Drive out the far end and follow the mint chevrons to the right turn onto Lake Shore Drive. Park by the pier to explore TxFlood, then continue to RoboticsOps and ScorecastML. The fifth stop is University Lane at UT Austin. From campus the tour visits Togetherwork, Maxel Lab, FIFA World Cup 26, FoodScope AI and Axiom Finance. Each panel shows the next destination. Close it to drive there or use **Jump to stop**.
 
 **Map** lists 17 stops on seven roads covering 4.3 km. Choose **Set route** and select a pin for turn-by-turn guidance from the current location. The route updates if you miss a turn. **Fast travel** takes you to a parking space, or to the entrance at GRID. **Free drive** starts facing Experience Highway.
 

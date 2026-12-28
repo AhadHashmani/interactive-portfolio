@@ -87,7 +87,8 @@ test("all project stops resolve and public links use HTTPS", () => {
   for (const p of exhibits.filter((p) => p.type === "project"))
     expect(ids.has(p.contentId)).toBeTruthy();
   for (const p of projects)
-    for (const url of [p.link, p.demo].filter(Boolean)) expect(new URL(url).protocol).toBe("https:");
+    for (const url of [p.link, p.demo].filter(Boolean))
+      expect(new URL(url).protocol).toBe("https:");
 });
 
 test("tour loads 3D and effects, parks, opens GRID, and resumes", async ({ page }) => {
@@ -167,14 +168,43 @@ test("Canvas fallback can finish the full route without WebGL", async ({ page })
   });
   await page.goto("/");
   await page.click("#startHighlights");
-  for (const id of ["grid-f1-racing", "tx-flood", "roboticsops", "scorecastml"]) {
+  await expect(page.locator(".mini-stop")).toHaveCount(10);
+  const tour = [
+    "grid-f1-racing",
+    "tx-flood",
+    "roboticsops",
+    "scorecastml",
+    "education",
+    "togetherwork",
+    "maxel-lab",
+    "fifa",
+    "foodscope",
+    "axiom",
+  ];
+  for (const [index, id] of tour.entries()) {
+    if (id === "education")
+      await expect(page.locator("#checkpointName")).toHaveText("University Lane");
     if (id === "grid-f1-racing") await enterPit(page);
     else {
       await page.click("#quickJump");
       await page.click("#promptOpen");
     }
-    await expect(page).toHaveURL(new RegExp("#project/" + id + "$"));
-    await page.click("#dialogClose");
+    if (id === "education") {
+      await expect(page.locator("#dialogTitle")).toHaveText("UT Austin");
+      await expect(page.locator(".study-card").first()).toContainText("M.S. Data Science");
+      await expect(page.locator("#tourNext")).toContainText("Togetherwork");
+    } else {
+      const category = index < 4 ? "project" : "experience";
+      await expect(page).toHaveURL(new RegExp("#" + category + "/" + id + "$"));
+    }
+    if (id === "roboticsops") {
+      await expect(page.locator("#dialogContent")).toContainText("NVIDIA Developer Program");
+      await expect(page.locator(".fleet-list > div")).toHaveCount(4);
+    }
+    await expect(page.locator("#dialogKicker")).toContainText(
+      String(index + 1).padStart(2, "0") + " / 10",
+    );
+    await page.click(index === 0 ? "#dialogClose" : "#tourNext");
     await expect(page.locator("dialog")).toBeHidden();
   }
   await expect(page.locator("#checkpointName")).toHaveText("Highlights complete");
@@ -182,7 +212,9 @@ test("Canvas fallback can finish the full route without WebGL", async ({ page })
   await expect(page.locator("#quickJump")).toBeHidden();
 });
 
-test("project deep links and the full work archive are independent of driving", async ({ page }) => {
+test("project deep links and the full work archive are independent of driving", async ({
+  page,
+}) => {
   await page.goto("/#project/football-value");
   await expect(page.locator("#dialogContent")).toContainText("1,538");
   await page.click("#dialogClose");
@@ -221,6 +253,25 @@ test("touch layout, reduced motion and direct project access", async ({ browser 
   await page.close();
 });
 
+test("TxFlood deep link shows archived output and works on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/#project/tx-flood");
+  await expect(page.locator("#tourNext")).toBeHidden();
+  await expect(page.locator(".flood-snapshot")).toContainText("21 Nov 2026");
+  await expect(page.locator(".gauge-line .synthetic")).toHaveCount(3);
+  await expect(page.locator(".gauge-list button").first()).toContainText("0.611");
+  await expect(page.getByRole("link", { name: /Terminal output/ })).toHaveAttribute(
+    "href",
+    /tx-flood\/blob\/[a-f0-9]+\/README.md#example-terminal-output$/,
+  );
+  const content = page.locator("#dialogContent");
+  expect(await content.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole("button", { name: /Waller Creek/ }).press("Enter");
+  await expect(page.locator(".gauge-inspector")).toContainText("7 ft");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/#projects$/);
+});
+
 test("research table preserves the published measurements", async ({ page }) => {
   await page.goto("/#project/shared-mistake");
   const rows = page.locator(".research-results tbody tr");
@@ -255,6 +306,14 @@ test("map travel opens the right campus, employer and project panels", async ({ 
         .poll(() => page.locator(".stop-hero img").evaluate((img) => img.naturalWidth))
         .toBeGreaterThan(0);
     if (stop === "tx-flood") {
+      await expect(page.locator("#dialogContent")).toContainText(
+        "Computational Engineering capstone",
+      );
+      await expect(page.locator(".gauge-list button")).toHaveCount(6);
+      await expect(page.locator(".gauge-inspector")).toContainText("USGS");
+      await page.getByRole("button", { name: /Shoal Creek · Steck/ }).click();
+      await expect(page.locator(".gauge-inspector")).toContainText("Synthetic fallback");
+      await expect(page.locator(".gauge-inspector")).toContainText("8.5 ft");
       await page.click('[data-scenario="higher"]');
       await expect(page.locator(".gauge-reading strong")).toHaveText("HIGHER");
     }
@@ -272,7 +331,7 @@ test("Map can route to a destination without moving the car", async ({ page }) =
   await page.click('[data-travel="route"]');
   await page.click('[data-stop="education"]');
   await expect(marker).toHaveAttribute("cx", x);
-  await expect(page.locator("#checkpointName")).toContainText("Education");
+  await expect(page.locator("#checkpointName")).toContainText("University Lane");
   await expect(page.locator("#routeMiniMap .active-route")).toHaveAttribute("d", /^M.+L/);
   await expect(page.locator("#interactionPrompt")).toBeHidden();
   await page.click("#quickJump");

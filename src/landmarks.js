@@ -198,13 +198,13 @@ export function campus(scene, { put, strip, drum }) {
   logoBoard(scene, "ut", X, 8, 66, 16);
   for (let j = 0; j < 3; j++) {
     const x = 423 + j * 36;
-    placard(scene, x, 3.1, 70, 15, 2.45, (c, W, H) => {
+    placard(scene, x, 3.1, 70, [15, 18, 21][j], j === 1 ? 3.2 : 2.45, (c, W, H) => {
       c.fillStyle = "#b64d0a";
       c.fillRect(0, 0, W, H);
       c.fillStyle = "white";
       c.textAlign = "center";
       c.font = "bold 68px Arial";
-      c.fillText(["ECONOMICS", "COMPUTATIONAL ENGINEERING", "DATA SCIENCE"][j], W / 2, H * 0.65, W - 80);
+      c.fillText(["ECONOMICS", "DATA SCIENCE", "COMPUTATIONAL ENGINEERING"][j], W / 2, H * 0.65, W - 80);
     });
     put(x, 1, 69.8, 14, 2.1, 0.65, stone);
   }

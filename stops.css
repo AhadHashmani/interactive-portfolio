@@ -462,3 +462,188 @@ body:has(.in-garage) .topbar {
 #driveView.is-driving.pit-approach :is(.atmosphere-control,.camera-control) { display:none }
 #driveView.is-driving.pit-approach .scene-toolbar {left:auto;right:4vw}
 #dialogTitle[tabindex="-1"]:focus {outline:none}
+
+/* Shared detail panels and tour controls */
+#contentDialog {
+  max-height: 92svh;
+}
+#contentDialog .dialog-content {
+  max-height: calc(92svh - 52px);
+  scrollbar-color: var(--stop) transparent;
+  overflow-wrap: anywhere;
+}
+#contentDialog .dialog-top { gap: 10px; padding-inline: clamp(12px, 3vw, 24px); }
+#contentDialog .dialog-kicker { white-space: nowrap; font-size: 11px; }
+#dialogClose { flex: none; }
+#tourNext {
+  background: color-mix(in srgb, var(--stop) 11%, transparent);
+  color: var(--stop);
+  margin-left: auto;
+  padding: 0 12px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--stop) 30%, transparent);
+  font: 650 13px var(--sans);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#tourNext:hover { color: #101521; background: var(--stop); }
+#contentDialog:not([data-scene="grid"]) .stop-hero {
+  padding-block: 24px;
+  min-height: 116px;
+  margin-bottom: 16px;
+}
+.stop-hero .eyebrow { max-width: 68%; line-height: 1.5; }
+#contentDialog .dialog-content > .dialog-subtitle {
+  color: #d8e0ec;
+  font-size: clamp(15px, 1.5vw, 17px);
+  line-height: 1.46;
+  margin: 0 0 14px;
+  text-wrap: pretty;
+}
+#contentDialog .dialog-note {
+  color: #b7c6d6;
+  background: color-mix(in srgb, var(--stop) 5%, transparent);
+  border: none;
+  border-left: 2px solid var(--stop);
+}
+.dialog-note strong { display: block; color: var(--stop); margin-bottom: 3px; }
+#contentDialog .project-links { margin: 0 0 16px; border: none; padding: 0; }
+#contentDialog .project-links a { min-height: 36px; padding-inline: 12px; border-radius: 8px; }
+#contentDialog .project-links a:first-child { background: var(--stop); color: #101521; }
+#contentDialog .project-links a span { color: inherit; }
+#contentDialog .project-links a:hover { filter: brightness(1.14); }
+#contentDialog .project-story { gap: 0; }
+#contentDialog .project-story section {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 7px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid #ffffff18;
+  border-radius: 0;
+  padding: 14px 0;
+}
+#contentDialog .project-story h3 { color: var(--stop); margin: 4px 0 0; }
+#contentDialog .project-story p, #contentDialog li { color: #c9d4e0; }
+#contentDialog .tag { font-size: 11px; border-radius: 5px; color: #d0dce8; }
+#contentDialog .dialog-actions button { font: 650 13px var(--sans); background: var(--stop); }
+#contentDialog .role-meta { font: 12px/1.5 var(--mono); color: var(--stop); margin-top: -6px; }
+#contentDialog .study-card { padding: 14px 18px; }
+#contentDialog .study-card:first-of-type { border-color: var(--stop); }
+#contentDialog .study-card h3 {
+  color: #fff;
+  font: 650 19px var(--sans);
+  margin: 0;
+  letter-spacing: -.02em;
+  text-transform: none;
+}
+#contentDialog .study-card .dialog-subtitle { margin: 3px 0 0; color: var(--stop); font-size: 13px; }
+#contentDialog .study-card p { margin-top: 5px; }
+#contentDialog .study-card img { float: right; width: 25%; max-height: 42px; }
+#contentDialog .study-card .fuel-link { margin-top: 12px; }
+
+/* Archived project output */
+.snapshot {
+  background: linear-gradient(115deg, #0a121d, color-mix(in srgb, var(--stop) 6%, #080f19));
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--stop) 28%, transparent);
+  border-radius: 13px;
+  color: #e6f1fb;
+  font: 13px/1.4 var(--sans);
+}
+.snapshot header, .gauge-inspector {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.snapshot header strong { font-size: 17px; }
+.snapshot header a { text-underline-offset: 3px; color: var(--stop); }
+.snapshot small { color: #a9becf; font-size: 12px; }
+.gauge-line {
+  display: grid;
+  grid-template-columns: 2fr 1.5fr 78px 50px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 9px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.gauge-head {
+  margin-top: 8px;
+  color: #97aabb;
+  font: 10px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.gauge-line :last-child { text-align: right; }
+.gauge-list button {
+  --level: #5fe3ba;
+  width: 100%;
+  min-height: 36px;
+  color: inherit;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.gauge-list [data-level="High"] { --level: #ff927f; }
+.gauge-list [data-level="Elevated"] { --level: #ffd178; }
+.gauge-list button:hover, .gauge-list button[aria-pressed="true"] { background: #ffffff10; }
+.gauge-list button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--stop); }
+.gauge-line .synthetic { margin-left: 5px; color: #b5c6dc; font: 10px var(--mono); text-transform: uppercase; }
+.model-level { color: var(--level); }
+.gauge-percent, .fleet-list > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.gauge-percent::before, .fleet-list > div::after {
+  content: "";
+  height: 7px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--level, var(--stop)) var(--pct), #ffffff15 var(--pct));
+}
+.gauge-percent::before { mask: repeating-linear-gradient(90deg, black 0 4%, transparent 4% 5%); }
+.gauge-inspector {
+  margin: 10px 0 8px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff1f;
+  color: var(--stop);
+}
+.fleet-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.fleet-list > div { padding: 12px; background: #ffffff08; border-radius: 8px; }
+.fleet-list small, .fleet-list > div::after { grid-column: 1 / -1; }
+@media(max-width: 700px) {
+  #contentDialog .dialog-top { gap: 6px; }
+  #contentDialog .dialog-kicker { font-size: 10px; letter-spacing: .05em; }
+  #tourNext { padding-inline: 8px; font-size: 12px; }
+  #contentDialog .dialog-content { padding-inline: 16px; }
+  #contentDialog .stop-hero { margin-inline: -16px; padding-inline: 16px; }
+  #contentDialog .stop-hero .eyebrow { max-width: 90%; }
+  #contentDialog .project-story section { grid-template-columns: 1fr; }
+  #contentDialog .project-links { gap: 6px; }
+  #contentDialog .project-links a { font-size: 12px; padding-inline: 8px; }
+  .snapshot { padding: 12px; }
+  .snapshot header strong { font-size: 15px; }
+  .snapshot header a { font-size: 12px; }
+  .gauge-line { grid-template-columns: 1fr 38px 52px 35px; padding: 6px; gap: 5px; }
+  .gauge-list button { min-height: 44px; font-size: 12px; }
+  .gauge-percent { grid-template-columns: 1fr; gap: 3px; }
+  .gauge-percent::before { height: 4px; mask: none; }
+  .gauge-head { font-size: 9px; }
+  .fleet-list { grid-template-columns: 1fr 1fr; }
+  .fleet-list > div { padding: 8px; }
+}

@@ -20,7 +20,7 @@ import {
   buildings as BUILDINGS, stadium as STADIUM, fountain as FOUNTAIN,
   positionStop, parking, reserved, inLake, pit, onPitPad, hitsPitWall, offset,
 } from "./network.js";
-import { brand, decorateStop, gridMedia } from "./exhibits.js";
+import { brand, decorateStop, gridMedia, floodSnapshot, fleetSnapshot } from "./exhibits.js";
 const districts = districtData.map(positionStop);
 const exhibits = exhibitData.map(positionStop);
 const WORLD_SCALE = 1.65;
@@ -61,7 +61,8 @@ const CAMERA_PRESETS = {
 };
 
 const CHECKPOINT_ORDER = ["experience", "education", "projects", "skills", "contact"];
-const HIGHLIGHT_ORDER = ["grid-f1-racing", "tx-flood", "roboticsops", "scorecastml"];
+const FEATURED_PROJECTS = ["grid-f1-racing", "tx-flood", "roboticsops", "scorecastml"];
+const HIGHLIGHT_ORDER = [...FEATURED_PROJECTS, "education", "togetherwork", "maxel-lab", "fifa", "foodscope", "axiom"];
 const CHECKPOINT_STORAGE_KEY = "portfolio-drive-checkpoints-v1";
 const STICKER_STORAGE_KEY = "portfolio-drive-stickers-v1";
 
@@ -290,7 +291,10 @@ function exhibitWorldPoint(exhibit) {
 
 const SCENE_EXHIBITS = exhibits.map(exhibit => ({exhibit,position:exhibitWorldPoint(exhibit)}));
 const SCENE_DESTINATIONS = exhibits.map(exhibit=>({...exhibit,...exhibitWorldPoint(exhibit),targetType:"exhibit"}));
-const SCENE_HIGHLIGHTS = HIGHLIGHT_ORDER.map(id=>({...parking(exhibits.find(p=>p.id===id)),targetType:"highlight"}));
+const SCENE_HIGHLIGHTS = HIGHLIGHT_ORDER.map((id) => {
+  const stop = exhibits.find(p => p.id === id) ?? districts.find(p => p.id === id);
+  return { ...parking(stop), contentId: stop.contentId ?? id, targetType: "highlight" };
+});
 const SCENE_CHECKPOINTS = districts.map(district=>({...parking(district),targetType:"checkpoint"}));
 const FREE_STOPS = [
   ...exhibits.map(p=>({...parking(p),targetType:"exhibit"})),
@@ -491,10 +495,20 @@ function openDialog(contentId, title, render, route = contentId) {
   game.dialogOpen = true;
   game.previousPrompt = game.activePrompt;
   clearInput();
-  dialogKicker.textContent = `${String(districts.find((item) => item.id === contentId)?.number ?? "00")} / ${contentId.toUpperCase()}`;
+  const stopId = route?.split("/").at(-1) || contentId;
+  const touring = game.driving && game.routeMode === "highlights" && game.completedStop?.id === stopId;
+  const nextButton = document.querySelector("#tourNext");
+  nextButton.hidden = !touring || game.pitVisit;
+  if (touring) {
+    const next = getNextCheckpoint();
+    dialogKicker.textContent = `TOUR  ${String(game.highlightIndex).padStart(2, "0")} / ${SCENE_HIGHLIGHTS.length}`;
+    nextButton.textContent = next ? `Next · ${next.title} →` : "Finish tour ✓";
+  } else {
+    dialogKicker.textContent = contentId.toUpperCase();
+  }
   dialogContent.replaceChildren();
   render(dialogContent);
-  decorateStop(dialog, dialogContent, route?.split("/").at(-1) || contentId);
+  decorateStop(dialog, dialogContent, stopId);
   dialogContent.scrollTop = 0;
   if (!dialog.open) dialog.showModal();
   if (!reducedMotion.matches) animate(dialogContent, { opacity: [0, 1], y: [10, 0] }, { duration: .23 });
@@ -546,15 +560,21 @@ function appendDialogActions(container, actions) {
 }
 
 function renderProjectDetail(container, project) {
-  appendHeading(container, `${project.category} / PROJECT`, project.title, project.summary);
+  const label = exhibits.find(entry => entry.contentId === project.id)?.kicker;
+  appendHeading(container, label || `${project.category} / PROJECT`, project.title, project.summary);
   if (project.id === "grid-f1-racing") gridMedia(container, reducedMotion.matches);
-  if (project.demo) {
-    appendDialogActions(container, [
-      { kind: "link", href: project.demo, label: project.demoLabel },
-      { kind: "link", href: project.link, label: "Open repository" },
-    ]);
-    container.querySelector("a").classList.add("demo-link");
+  const links = [];
+  if (project.demo) links.push({ kind: "link", href: project.demo, label: project.demoLabel });
+  if (project.link) links.push({ kind: "link", href: project.link, label: "Open repository" });
+  if (project.featured) links.push({ kind: "share", projectId: project.id, label: "Shareable exhibit link" });
+  if (links.length) {
+    appendDialogActions(container, links);
+    const row = container.querySelector(".dialog-actions");
+    if (project.demo) row.querySelector("a").classList.add("demo-link");
+    else row.classList.add("project-links");
   }
+  if (project.id === "tx-flood") container.append(floodSnapshot());
+  if (project.id === "roboticsops") container.append(fleetSnapshot());
   if (project.observations) {
     const table = element("table", "research-results");
     table.createCaption().textContent = "Collective motion · five runs per condition";
@@ -589,17 +609,14 @@ function renderProjectDetail(container, project) {
     });
     container.append(story);
   }
-  const status = element("p", "dialog-note", `Status: ${project.status}. ${project.note}`);
+  const status = element("p", "dialog-note");
+  status.append(element("strong", "", project.status), project.note);
   container.append(status);
   if (project.demoScenarios) renderTxFloodDemo(container, project);
   if (project.technologies.length) {
     container.append(element("h3", "", "Technologies"));
     container.append(makeTagRow(project.technologies));
   }
-  appendDialogActions(container, [
-    ...(project.link && !project.demo ? [{ kind: "link", href: project.link, label: "Open repository" }] : []),
-    ...(project.featured ? [{ kind: "share", projectId: project.id, label: "Shareable exhibit link" }] : []),
-  ]);
 }
 
 function renderTxFloodDemo(container, project, focusScenarioId = null) {
@@ -677,10 +694,11 @@ function openExperienceItem(experienceId, route = `experience/${experienceId}`) 
   openDialog("experience", item.organization, (container) => {
     appendHeading(
       container,
-      "EXPERIENCE HIGHWAY / ROLE",
+      "EXPERIENCE HIGHWAY",
       item.organization,
-      `${item.role} · ${item.dates}${item.location ? ` · ${item.location}` : ""}`,
+      item.role,
     );
+    container.append(element("div", "role-meta", [item.dates, item.location].filter(Boolean).join("  ·  ")));
     container.append(element("p", "", item.summary));
     appendBullets(container, "Selected contributions", item.contributions);
     container.append(element("h3", "", "Tools & capabilities"), makeTagRow(item.tools));
@@ -721,19 +739,22 @@ function openSection(sectionId, route = sectionId) {
 
   if (sectionId === "education") {
     openDialog(sectionId, "Education", (container) => {
-      appendHeading(container, "EDUCATION AVENUE", "Education", "Economics, Computational Engineering and Data Science at UT Austin, plus software development at LaunchCode.");
+      appendHeading(container, "UNIVERSITY LANE  /  EDUCATION", "UT Austin", "I study Data Science at The University of Texas at Austin, where I earned my degree in Economics.");
       education.forEach((item) => {
-        const entry = element("div", "dialog-entry");
-        if (item.id === "launchcode") entry.append(brand("launchcode"));
+        const entry = element("section", "dialog-entry study-card");
+        const launchCode = item.id === "launchcode";
+        if (launchCode) entry.append(brand("launchcode"));
         entry.append(element("h3", "", item.credential));
-        entry.append(element("p", "dialog-subtitle", `${item.institution} · ${item.dates}`));
-        entry.append(element("p", "", item.note));
+        entry.append(element("p", "dialog-subtitle", launchCode ? `${item.institution} · ${item.dates}` : item.dates));
+        if (item.id !== "ut-ms") entry.append(element("p", "", item.note));
+        if (launchCode) {
+          const seeFuel = element("button", "fuel-link", "Open FuelLog ↗");
+          seeFuel.addEventListener("click", () => openProject("fuellog"));
+          entry.append(seeFuel);
+        }
         container.append(entry);
       });
-      const seeFuel = element("button", "fuel-link", "Open FuelLog ↗");
-      seeFuel.addEventListener("click", () => openProject("fuellog"));
-      container.append(seeFuel);
-      appendDialogActions(container, [{ kind: "drive" }]);
+      if (!game.driving || game.routeMode !== "highlights") appendDialogActions(container, [{ kind: "drive" }]);
     });
     return;
   }
@@ -1221,7 +1242,9 @@ function openActivePrompt() {
     game.previousPrompt = null;
     updateCheckpointNavigation();
     awardSticker(exhibit.contentId);
-    openProject(exhibit.contentId);
+    if (exhibit.type === "experience") openExperienceItem(exhibit.contentId);
+    else if (exhibit.type === "project") openProject(exhibit.contentId);
+    else openSection(exhibit.id);
     return;
   }
   if (game.activePrompt.targetType === "checkpoint") {
@@ -1299,7 +1322,7 @@ function updateCheckpointNavigation() {
     drawMapRoute(null);
     name.textContent = isHighlights ? "Highlights complete" : "Career route complete";
     distanceLabel.textContent = `${routeLength} / ${routeLength}`;
-    directionLabel.textContent = isHighlights ? "ALL FOUR EXHIBITS VISITED" : "ALL AREAS EXPLORED";
+    directionLabel.textContent = isHighlights ? `ALL ${routeLength} STOPS VISITED` : "ALL AREAS EXPLORED";
     arrow.hidden = true;
     document.querySelector("#quickJump").hidden = true;
     return;
@@ -1766,7 +1789,7 @@ function drawWorld() {
       game.completedCheckpoints.has(checkpoint.id),
     );
   }
-  if (game.routeMode === "highlights" && nextCheckpoint) {
+  if (game.routeMode === "highlights" && nextCheckpoint?.type) {
     drawCheckpointParkingBay(nextCheckpoint, true, false);
   }
   for (const object of SCENE_WORLD_OBJECTS) {
@@ -3366,7 +3389,7 @@ function drawExhibit(exhibit, basePoint = exhibitWorldPoint(exhibit)) {
   if (!basePoint) return;
   const base = projectWorldPoint(basePoint.x, basePoint.y);
   if (!base || base.x < -250 || base.x > game.width + 250) return;
-  if (HIGHLIGHT_ORDER.includes(exhibit.id)) drawProjectLandmark(exhibit, basePoint);
+  if (FEATURED_PROJECTS.includes(exhibit.id)) drawProjectLandmark(exhibit, basePoint);
   const scale = clamp(base.scale, .48, 1.55);
   const width = 180 * scale;
   const height = 104 * scale;
@@ -4415,7 +4438,7 @@ function finishGarage() {
 function installEvents() {
   document.querySelector("#skipGarage").addEventListener("click",finishGarage);
   const strip = document.querySelector(".launch-strip");
-  HIGHLIGHT_ORDER.forEach((id, index) => {
+  FEATURED_PROJECTS.forEach((id, index) => {
     const button = element("button", "");
     button.type = "button";
     button.append(element("span", "", `0${index + 1}`), index ? projects.find(p => p.id === id).title : "GRID F1");
@@ -4475,6 +4498,7 @@ function installEvents() {
     if (game.activePrompt?.id === exhibit.id) return openActivePrompt();
     parkAt(exhibit);
   });
+  document.querySelector("#tourNext").addEventListener("click", () => closeDialog());
   document.querySelector("#startHighlights").addEventListener("click", () => {
     game.highlightIndex = 0;
     setDriving(true, "highlights");
@@ -4631,7 +4655,7 @@ function initialize() {
     city = createCity(document.querySelector("#city"), {
       roads: ROAD_SEGMENTS, buildings: BUILDINGS, stadium: STADIUM, trees: SCENERY_TREES,
       lamps: SCENERY_STREETLIGHTS, fountain: FOUNTAIN, districts, exhibits: SCENE_DESTINATIONS,
-      checkpoints: [...SCENE_HIGHLIGHTS, ...SCENE_CHECKPOINTS], reducedMotion,
+      checkpoints: [...SCENE_HIGHLIGHTS.filter(p => p.type), ...SCENE_CHECKPOINTS], reducedMotion,
     });
     driveView.classList.add("has-city");
     if (!driveView.hidden) render();
