@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { finish } from "../surfaces.js";
 
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -53,9 +54,10 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
     reflectivity: 0.7,
   });
   const carbonMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0c0e12,
-    metalness: 0.42,
-    roughness: 0.28,
+    ...finish("carbon"),
+    color: 0x31353d,
+    metalness: 0.34,
+    roughness: 0.6,
     clearcoat: 0.55,
     clearcoatRoughness: 0.3,
   });
@@ -72,8 +74,9 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
     metalness: 0.15,
   });
   const tireMat = new THREE.MeshStandardMaterial({
-    color: 0x13131a,
-    roughness: 0.79,
+    ...finish("rubber"),
+    color: 0x29292d,
+    roughness: 0.97,
     metalness: 0.02,
   });
   const rimMat = new THREE.MeshPhysicalMaterial({
@@ -97,6 +100,7 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
   function fairing(sections: number[][], material: THREE.Material, offset = 0) {
     const points: number[] = [];
     const indices: number[] = [];
+    const uv: number[] = [];
     sections.forEach(([z, w, b, t], i) => {
       for (let j = 0; j < 16; j++) {
         const theta = (j * Math.PI) / 8;
@@ -106,6 +110,7 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
           (b + t) / 2 + ((t - b) / 2) * rounded(Math.sin(theta)),
           z,
         );
+        uv.push(j / 16, i / (sections.length - 1));
         const a = i * 16 + j,
           next = i * 16 + ((j + 1) % 16);
         if (i) indices.push(a - 16, next - 16, a, next - 16, next, a);
@@ -113,6 +118,7 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
     });
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     group.add(new THREE.Mesh(geometry, material));
@@ -208,6 +214,21 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
     mir.position.set(side * 0.58, 0.62, 0.38);
     group.add(mir);
   }
+
+  // Slotted cooling outlets sit flush with the curved sidepod crown.
+  const vents = [];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 8; i++) {
+      const slot = new THREE.BoxGeometry(0.225, 0.012, 0.041);
+      slot.rotateY(side * 0.26);
+      slot.translate(side * 0.54, 0.499, -0.29 + i * 0.073);
+      vents.push(slot);
+    }
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.142, 0.052, 0.006), rimMat);
+    mirror.position.set(side * 0.58, 0.62, 0.338);
+    group.add(mirror);
+  }
+  group.add(new THREE.Mesh(mergeGeometries(vents), carbonMat));
 
   // Sidepods (undercut / bottle shape)
   for (const side of [-1, 1]) {
@@ -306,7 +327,20 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
   const lockGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.053, 8);
   const lipGeo = new THREE.TorusGeometry(0.198, 0.009, 6, 40);
   const hubMat = new THREE.MeshStandardMaterial({ color: 0xc48a44, metalness: 0.73, roughness: 0.22 });
-  const rimGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.4, 32);
+  const rimGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.4, 40, 1, true);
+  const rotorGeo = new THREE.RingGeometry(0.047, 0.164, 48);
+  const rotorMat = new THREE.MeshStandardMaterial({
+    color: 0x6d7075, roughness: 0.47, metalness: 0.84, side: THREE.DoubleSide,
+  });
+  const caliperGeo = new THREE.BoxGeometry(0.065, 0.17, 0.064);
+  const channels = [];
+  for (let i = 0; i < 28; i++) {
+    const hole = new THREE.CircleGeometry(0.007, 6);
+    hole.translate(0.135, 0, 0.001);
+    hole.rotateZ(i * Math.PI / 14);
+    channels.push(hole);
+  }
+  const channelsGeo = mergeGeometries(channels);
   const stripeGeo = new THREE.TorusGeometry(0.301, 0.012, 8, 48);
   const axles: [number, number, number][] = [
     [-0.78, 0.355, 1.25],
@@ -334,7 +368,14 @@ export function createF1CarMesh(color = 0xe10600, detailed = true): THREE.Group 
     const lock = new THREE.Mesh(lockGeo, hubMat);
     lock.rotation.z = Math.PI / 2;
     lock.position.x = Math.sign(x) * 0.226;
-    wheel.add(tire, rim, band, lip, lock);
+    const rotor = new THREE.Mesh(rotorGeo, rotorMat);
+    const holes = new THREE.Mesh(channelsGeo, carbonMat);
+    rotor.rotation.y = holes.rotation.y = Math.sign(x) * Math.PI / 2;
+    rotor.position.x = holes.position.x = Math.sign(x) * 0.134;
+    const caliper = new THREE.Mesh(caliperGeo, bodyMat);
+    caliper.position.set(Math.sign(x) * 0.14, 0, -0.135);
+    steeringKnuckle.add(caliper);
+    wheel.add(tire, rim, band, lip, lock, rotor, holes);
     for (let spoke = 0; spoke < 5; spoke++) {
       const spokeMesh = new THREE.Mesh(spokeGeo, rimMat);
       spokeMesh.rotation.x = (spoke * Math.PI) / 5;

@@ -42,6 +42,11 @@ export function createCity(canvas, layout) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
   if (!gl) throw new Error("WebGL 2 unavailable");
   const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
+  // CPU rasterizers pay for every HDR sample. Keep all effects and reduce the pixel budget.
+  const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+  const software = debugInfo && /swiftshader|llvmpipe|softpipe/i.test(
+    gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL),
+  );
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   layout.hdr = renderer.extensions.has("EXT_color_buffer_float");
@@ -60,7 +65,9 @@ export function createCity(canvas, layout) {
   const daylight = lights(world, environment);
   const sun = daylight.key;
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(layout.reducedMotion.matches || window.innerWidth < 760 ? 1024 : 1536);
+  sun.shadow.mapSize.setScalar(
+    software ? 768 : layout.reducedMotion.matches || window.innerWidth < 760 ? 1024 : 1536,
+  );
   Object.assign(sun.shadow.camera, { left: -64, right: 64, bottom: -64, top: 64, near: 0.5, far: 270 });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.00028;
@@ -140,7 +147,8 @@ export function createCity(canvas, layout) {
   }
   function render(game, target) {
     const { width: w, height: h, car: v, camera: follow, visualTime: time } = game;
-    const ratio = Math.min(game.pixelRatio, game.driving ? 1.6 : 2);
+    const drivingRatio = software ? Math.min(1, Math.sqrt(500000 / (w * h))) : 1.6;
+    const ratio = Math.min(game.pixelRatio, game.driving ? drivingRatio : 2);
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
       renderer.setPixelRatio(ratio);
       renderer.setSize(w, h, false);

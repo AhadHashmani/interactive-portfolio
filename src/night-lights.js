@@ -29,20 +29,35 @@ export function nightLights(scene, lamps) {
     obj.updateMatrix();
     pools.setMatrixAt(i, obj.matrix);
   }
-  const beam = new T.Mesh(plane, mat.clone());
-  beam.material.color.setHex(0xc9e6ff);
-  beam.scale.set(9, 1, 19);
-  scene.add(beam, pools);
+  // Camera-facing halos share one draw call. Depth testing hides lights behind buildings.
+  const points = new T.BufferGeometry().setFromPoints(
+    lamps.filter(([, , r]) => r === 19).map(([x, z]) => new T.Vector3(x, 7.81, z)),
+  );
+  const halos = new T.Points(
+    points,
+    new T.PointsMaterial({
+      map: glow,
+      size: 4.4,
+      color: 0xffbb69,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  );
+  // One moving cone illuminates actual road normals, trackside walls and the garage.
+  const headlight = new T.SpotLight(0xcde6ff, 0, 47, 0.42, 0.67, 1.45);
+  scene.add(halos, pools, headlight, headlight.target);
   return ({ car, atmosphere }) => {
-    const intensity = atmosphere === "night" ? 0.31 : atmosphere === "blue-hour" ? 0.15 : 0;
-    pools.visible = beam.visible = !!intensity;
-    mat.opacity = intensity;
-    beam.material.opacity = intensity * 0.64;
-    beam.position.set(
-      car.x / 10 + Math.cos(car.heading) * 10,
-      0.087,
-      car.y / 10 + Math.sin(car.heading) * 10,
-    );
-    beam.rotation.y = Math.PI / 2 - car.heading;
+    const strength = atmosphere === "night" ? 1 : atmosphere === "blue-hour" ? 0.46 : 0;
+    headlight.visible = halos.visible = pools.visible = strength > 0;
+    mat.opacity = strength * 0.21;
+    halos.material.opacity = strength * 0.94;
+    headlight.intensity = strength * 320;
+    if (!strength) return;
+    const x = car.x / 10,
+      z = car.y / 10;
+    headlight.position.set(x + Math.cos(car.heading) * 3.8, 1.05, z + Math.sin(car.heading) * 3.8);
+    const aim = car.heading + car.steering * 0.1;
+    headlight.target.position.set(x + Math.cos(aim) * 21, 0, z + Math.sin(aim) * 21);
   };
 }

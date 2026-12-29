@@ -1,5 +1,6 @@
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import { animate, stagger } from "motion";
+import { driveAudio } from "./drive-audio.js";
 import { navigate } from "./navigation.js";
 import { setupAtlas, positionOnMap, drawMapRoute } from "./atlas.js";
 import { paintSunset } from "./sunset.js";
@@ -51,7 +52,7 @@ const DRIVE = {
   fixedStep: 1 / 60,
 };
 
-const engineAudio = { context: null, oscillator: null, gain: null, enabled: false };
+let engineAudio;
 let skipHashChange = false;
 
 const CAMERA_PRESETS = {
@@ -882,7 +883,7 @@ function announce(message) {
 
 function showPortfolio(scrollToId = false, preserveScroll = false) {
   document.body.classList.remove("drive-mode");
-  if (engineAudio.enabled) engineAudio.gain.gain.setTargetAtTime(0, engineAudio.context.currentTime, .05);
+  engineAudio?.update(null);
   document.querySelector("#portfolioToggle span:last-child").textContent = "Back to drive";
   driveView.hidden = true;
   portfolioView.hidden = false;
@@ -993,6 +994,7 @@ function updateCar(dt) {
   const car = game.car;
   const onRoad = ROAD_SEGMENTS.some((segment) => distanceToSegment(car.x, car.y, segment) < DRIVE.roadWidth * 0.57);
   const boosting = game.boostUnlocked && controls.boost && !controls.brake && game.boostCharge > 0 && car.speed >= 0;
+  car.offRoad = !onRoad;
   car.boosting = boosting;
   if (boosting) game.boostCharge = Math.max(0, game.boostCharge - DRIVE.boostDrain * dt);
   else if (game.boostUnlocked) game.boostCharge = Math.min(100, game.boostCharge + DRIVE.boostRecharge * dt);
@@ -1043,7 +1045,10 @@ function updateCar(dt) {
   if (blockedX || blockedY || nextX !== previousX + dx || nextY !== previousY + dy) {
     const nx = blockedX || nextX !== previousX + dx ? Math.sign(dx) : 0;
     const nz = blockedY || nextY !== previousY + dy ? Math.sign(dy) : 0;
-    if (Math.abs(car.speed) > 98 && !reducedMotion.matches) city?.impact(car, nx, nz);
+    if (Math.abs(car.speed) > 98) {
+      engineAudio?.play("impact");
+      if (!reducedMotion.matches) city?.impact(car, nx, nz);
+    }
     car.speed *= Math.abs(nx * Math.cos(movementHeading) + nz * Math.sin(movementHeading)) > .7 ? .38 : .87;
   }
 
@@ -4029,63 +4034,35 @@ function updateMiniMap() {
 }
 
 function updateEngineAudio() {
-  if (!engineAudio.enabled || !engineAudio.context || !engineAudio.oscillator || !engineAudio.gain) return;
-  const speedRatio = clamp(Math.abs(game.car.speed) / DRIVE.maxForwardSpeed, 0, 1);
-  const now = engineAudio.context.currentTime;
-  engineAudio.oscillator.frequency.setTargetAtTime(42 + speedRatio * 82, now, 0.08);
-  engineAudio.gain.gain.setTargetAtTime(speedRatio ? 0.012 + speedRatio * 0.035 : 0.0001, now, 0.1);
+  const active = game.driving && !game.dialogOpen && !game.garage && !document.hidden && driveView.hidden === false;
+  engineAudio?.update(active ? game.car : null, DRIVE.maxForwardSpeed);
 }
 
 async function toggleEngineAudio() {
   const button = document.querySelector("#engineAudioToggle");
-  if (engineAudio.enabled) {
-    try {
-      engineAudio.oscillator.stop();
-      await engineAudio.context.close();
-      engineAudio.context = null;
-      engineAudio.oscillator = null;
-      engineAudio.gain = null;
-      engineAudio.enabled = false;
-      button.setAttribute("aria-pressed", "false");
-      button.querySelector("span:last-child").textContent = "AUDIO OFF";
-      button.title = "Enable optional engine audio";
-      announce("Engine audio disabled");
-    } catch (error) {
-      console.error("Portfolio Drive could not disable engine audio.", error);
-      announce("Engine audio could not be disabled. Reload the page to stop it.");
-    }
-    return;
-  }
-  const AudioContextClass = window.AudioContext;
-  if (!AudioContextClass) {
-    announce("Engine audio is unavailable in this browser.");
-    return;
-  }
-  let audioContext;
+  button.disabled = true;
+  let context;
   try {
-    audioContext = new AudioContextClass();
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    oscillator.type = "sawtooth";
-    oscillator.frequency.value = 42;
-    gain.gain.value = 0.0001;
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    oscillator.start();
-    await audioContext.resume();
-    engineAudio.context = audioContext;
-    engineAudio.oscillator = oscillator;
-    engineAudio.gain = gain;
-    engineAudio.enabled = true;
-    button.setAttribute("aria-pressed", "true");
-    button.querySelector("span:last-child").textContent = "AUDIO ON";
-    button.title = "Disable optional engine audio";
-    updateEngineAudio();
-    announce("Engine audio enabled");
+    if (engineAudio) {
+      await engineAudio.close();
+      engineAudio = null;
+    } else {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      context = new Audio();
+      await context.resume();
+      engineAudio = driveAudio(context);
+      updateEngineAudio();
+    }
+    button.setAttribute("aria-pressed", String(!!engineAudio));
+    button.querySelector("span:last-child").textContent = engineAudio ? "AUDIO ON" : "AUDIO OFF";
+    button.title = engineAudio ? "Disable driving sounds" : "Enable driving sounds";
+    announce(engineAudio ? "Driving sounds enabled" : "Driving sounds disabled");
   } catch (error) {
-    if (audioContext && audioContext.state !== "closed") await audioContext.close();
-    console.error("Portfolio Drive could not start engine audio.", error);
-    announce("Engine audio could not start. Check browser audio permissions and try again.");
+    if (context && context.state !== "closed") await context.close();
+    console.warn("Driving audio unavailable", error);
+    announce("Could not change audio. Check your browser’s audio permissions.");
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -4119,7 +4096,9 @@ function frame(timestamp) {
     }
     if (game.garage) {
       const stage=game.garage;
+      const before = stage.elapsed;
       stage.elapsed += Math.min(.5,frameDuration/1000);
+      if (stage.kind === "install" && before < 5.53 && stage.elapsed >= 5.53) engineAudio?.play("install");
       const t=stage.elapsed;
       document.querySelector("#garagePhase").textContent = stage.kind==="showcase" ? "GRID · F1 Neuro Racing" : t<5.55 ? "Fitting the booster" : "Boost unlocked";
       document.querySelector("#garageProgress").style.transform = `scaleX(${Math.min(1,(t-stage.start)/(stage.end-stage.start))})`;
@@ -4202,7 +4181,7 @@ function setDriving(active, routeMode = game.routeMode) {
   driveView.classList.toggle("is-driving", active);
   mapLegend.hidden = true;
   if (!active) {
-    if (engineAudio.enabled) engineAudio.gain.gain.setTargetAtTime(0, engineAudio.context.currentTime, .05);
+    engineAudio?.update(null);
     game.hudVisible = true;
     driveView.classList.remove("hud-hidden");
     document.querySelector("#sceneHudToggle").setAttribute("aria-pressed", "true");
@@ -4393,6 +4372,8 @@ function startPitScene(kind) {
   clearInput();
   game.car.speed=0;
   const showcase=kind==="showcase";
+  engineAudio?.update(null);
+  if (showcase) engineAudio?.play("garage");
   const start=showcase?1.55:3.65;
   game.garage={kind,start,elapsed:start,end:showcase?3.65:6.8};
   document.querySelector("#garagePhase").textContent=showcase?"GRID · F1 Neuro Racing":"Fitting the booster";
@@ -4423,6 +4404,7 @@ function finishGarage() {
     dialogContent.querySelector(".stop-hero").append(leave);
     return;
   }
+  engineAudio?.play("unlock");
   game.boostUnlocked=true;
   game.boostCharge=100;
   updateBoost();
@@ -4562,6 +4544,7 @@ function installEvents() {
   window.addEventListener("keyup", handleKeyUp);
   window.addEventListener("blur", clearInput);
   document.addEventListener("visibilitychange", () => {
+    updateEngineAudio();
     if (document.hidden) {
       clearInput();
       game.lastFrame = 0;

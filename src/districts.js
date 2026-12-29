@@ -1,4 +1,5 @@
 import * as T from "three";
+import { finish, randomStream } from "./surfaces.js";
 import { nightLights } from "./night-lights.js";
 import { atmosphereDome } from "./sky.js";
 import {
@@ -126,11 +127,33 @@ export function buildDistricts(scene, layout, lights) {
   }
   const sky = atmosphereDome(scene);
   scene.fog = new T.FogExp2(0xffb382, 0.0044);
-  buildRoads(scene, strip);
+  const street = buildRoads(scene, put);
+  const campusGlass = new T.MeshStandardMaterial({
+    color: 0x536681, roughness: 0.22, metalness: 0.35, emissive: 0xffb058,
+  });
+  const litPane = (x, y, z, w, h, d) => put(x, y, z, w, h, d, "#ffffff", 0, boxGeo, campusGlass);
   const kit = { put, strip, drum };
-  campus(scene, kit);
+  campus(scene, { ...kit, litPane });
   const waterUpdate = waterfront(scene, kit, layout.hdr);
   // Individually scaled glass and terracotta buildings, colonnades and stepped roofs.
+  // The reflection and interior light masks are independent. Mullions stay dark.
+  const interiors = paint(512, 512, (c, w, h) => {
+    c.fillStyle = "#000";
+    c.fillRect(0, 0, w, h);
+    const light = randomStream(748);
+    for (let y = 0; y < h; y += 64) {
+      const tint = light() < 0.34 ? "#bddcff" : "#ffd899";
+      for (let x = 0; x < w; x += 32) {
+        if (light() > 0.42) continue;
+        c.globalAlpha = 0.3 + light() * 0.7;
+        c.fillStyle = tint;
+        c.fillRect(x + 3, y + 4, 27, 50);
+        c.fillStyle = "#070e22";
+        c.fillRect(x + 3, y + 4, 27, Math.floor(light() * 30));
+        c.fillRect(x + 3, y + 44, 12, 10);
+      }
+    }
+  });
   const panes = paint(512, 512, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, "#8893a7");
@@ -140,7 +163,7 @@ export function buildDistricts(scene, layout, lights) {
     c.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 32)
       for (let y = 0; y < h; y += 64) {
-        c.fillStyle = random() < 0.18 ? "#ffc289" : "#202b433b";
+        c.fillStyle = random() < 0.18 ? "#b5c4d540" : "#202b433b";
         c.fillRect(x + 2, y + 3, 28, 52);
         c.fillStyle = "#1d2339";
         c.fillRect(x, y, 3, 64);
@@ -151,17 +174,18 @@ export function buildDistricts(scene, layout, lights) {
     map: panes,
     roughness: 0.27,
     metalness: 0.26,
-    emissiveMap: panes,
+    emissiveMap: interiors,
   });
+  const stone = new T.MeshStandardMaterial({ ...finish("stone"), roughness: 0.94 });
   function building(x, z, w, h, d, color, i) {
     put(x, h / 2, z, w, h, d, i % 2 ? "#d1b29b" : "#9da7bb", 0, boxGeo, glass);
     const floors = Math.max(2, Math.floor(h / 4));
     for (let j = 0; j <= floors; j++)
-      put(x, (j * h) / floors + 0.25, z, w + 0.65, 0.45, d + 0.65, color);
+      put(x, (j * h) / floors + 0.25, z, w + 0.65, 0.45, d + 0.65, color, 0, boxGeo, stone);
     for (const side of [-1, 1])
       for (const t of [-0.48, -0.19, 0.19, 0.48]) {
-        put(x + t * w, h / 2, z + (side * d) / 2, 0.51, h, 0.65, color);
-        put(x + (side * w) / 2, h / 2, z + t * d, 0.65, h, 0.51, color);
+        put(x + t * w, h / 2, z + (side * d) / 2, 0.51, h, 0.65, color, 0, boxGeo, stone);
+        put(x + (side * w) / 2, h / 2, z + t * d, 0.65, h, 0.51, color, 0, boxGeo, stone);
       }
     put(x, h + 0.85, z, w * 0.73, 1.35, d * 0.7, "#4d4856");
     put(x, h + 1.7, z, w * 0.76, 0.36, d * 0.73, color);
@@ -170,6 +194,27 @@ export function buildDistricts(scene, layout, lights) {
       strip(x, h + 4.9, z, w * 0.62, 0.21, d * 0.65, "#ffc588");
     }
     put(x, 3, z, w + 1.7, 0.29, d + 1.7, "#4b3e4a");
+    // Recessed lobby doors, vertical handles and a light under each entrance canopy.
+    for (const side of [-1, 1]) {
+      const front = z + side * (d / 2 + 0.08);
+      put(x, 1.39, front, 3.45, 2.78, 0.18, "#262b37");
+      put(x, 2.97, front + side * 0.72, 5, 0.24, 1.84, "#515666");
+      strip(x, 2.82, front + side * 1.35, 4.7, 0.05, 0.1, "#ffe1a0");
+      for (const edge of [-1, 1]) {
+        put(x + edge * 0.8, 1.32, front + side * 0.12, 1.51, 2.48, 0.1, "#4d6881");
+        put(x + edge * 0.17, 1.2, front + side * 0.22, 0.05, 0.65, 0.08, "#dec89e");
+        put(x + edge * 2.2, 1.45, front + side * 1.1, 0.23, 2.9, 0.23, color, 0, boxGeo, stone);
+      }
+    }
+    // Rooftop parapets and louvred mechanical plant.
+    for (const side of [-1, 1]) {
+      put(x, h + 0.75, z + side * d * 0.49, w, 0.68, 0.19, color);
+      put(x + side * w * 0.49, h + 0.75, z, 0.19, 0.68, d, color);
+    }
+    if (i % 3 !== 1) {
+      put(x, h + 2.6, z, 4, 1.6, 2.6, "#37404d");
+      for (let j = -3; j <= 3; j++) put(x + j * 0.48, h + 3.42, z, 0.16, 0.1, 2.45, "#929da8");
+    }
   }
   layout.buildings.forEach(({ x, y, w, d, h, color }, i) =>
     building((x + w / 2) / 10, (y + d / 2) / 10, w / 10, h / 10, d / 10, color, i),
@@ -388,7 +433,7 @@ export function buildDistricts(scene, layout, lights) {
     "golden-hour": [0x305c97, 0xf6bf96, 0xffdb8d, 1.53, 3.35, 0.44],
     midday: [0x2969b0, 0xc1e0f4, 0xfff4da, 1.64, 3.12, 0.32],
     "blue-hour": [0x1c3371, 0xd69591, 0xff9669, 0.98, 1.38, 0.46],
-    night: [0x03091c, 0x263456, 0x344869, 0.62, 0.72, 0.42],
+    night: [0x03091c, 0x263456, 0x344869, 0.43, 0.52, 0.15],
   };
   let atmosphere;
   function update(game, target, camera) {
@@ -405,15 +450,19 @@ export function buildDistricts(scene, layout, lights) {
       uniforms.sunDir.value
         .set(-1, day ? 0.85 : night ? 0.42 : atmosphere === "blue-hour" ? 0.09 : 0.24, -0.41)
         .normalize();
-      scene.environmentIntensity = night ? 0.22 : day ? 0.75 : 0.57;
+      scene.environmentIntensity = night ? 0.145 : day ? 0.75 : 0.57;
       lights.key.color.set(night ? 0x8097e5 : day ? 0xfff5de : 0xffd4a2);
       lights.hemi.color.set(night ? 0xa8b7ff : 0xd5e4ff);
       lights.hemi.groundColor.set(night ? 0x545372 : 0xb8a38c);
       lights.hemi.intensity = ambient;
       lights.key.intensity = key;
       lights.rim.intensity = rim;
-      glass.emissiveMap = panes;
-      glass.emissive.setScalar(atmosphere === "night" ? 0.54 : 0.08);
+      const twilight = atmosphere === "blue-hour";
+      glass.emissive.setScalar(night ? 1.85 : twilight ? 0.93 : day ? 0.025 : 0.22);
+      campusGlass.emissiveIntensity = night ? 1.45 : twilight ? 0.72 : day ? 0 : 0.15;
+      street.tar.roughness = night ? 0.78 : twilight ? 0.83 : 1;
+      street.roadPaint.color.setScalar(night ? 0.4 : twilight ? 0.7 : 1);
+      uniforms.night.value = night ? 1 : twilight ? 0.15 : 0;
     }
     if (gauge) {
       gauge.scale.y = game.txFloodScenario === "higher" ? 2.2 : 0.85;

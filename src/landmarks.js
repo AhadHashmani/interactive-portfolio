@@ -3,7 +3,7 @@ import { surface } from "./surfaces.js";
 import { lakeView } from "./lakeside.js";
 import { lanes, junctions, offset, world, lake } from "./network.js";
 
-export function buildRoads(scene, strip) {
+export function buildRoads(scene, put) {
   const lawn = new T.Mesh(new T.PlaneGeometry(1600, 1400), surface("grass"));
   lawn.position.set(world.width / 20, -0.045, world.height / 20);
   lawn.rotation.x = -Math.PI / 2;
@@ -78,7 +78,8 @@ export function buildRoads(scene, strip) {
   for (const j of junctions)
     for (let i = -5; i <= 5; i++)
       for (const s of [-1, 1])
-        strip(j.x / 10 + i * 1.82, 0.036, j.y / 10 + s * 10.7, 0.8, 0.022, 2, "#efe5cd");
+        put(j.x / 10 + i * 1.82, 0.036, j.y / 10 + s * 10.7, 0.8, 0.022, 2, "#efe5cd");
+  return { tar, roadPaint };
 }
 
 function placard(scene, x, y, z, w, h, draw, angle = 0) {
@@ -120,7 +121,7 @@ export function logoBoard(scene, id, x, y, z, w, angle = 0) {
   );
 }
 
-export function campus(scene, { put, strip, drum }) {
+export function campus(scene, { put, strip, drum, litPane }) {
   const stone = "#efd7ad",
     shadow = "#af866a",
     tile = "#b04f2e",
@@ -134,7 +135,10 @@ export function campus(scene, { put, strip, drum }) {
     for (let j = 0; j < 5; j++) put(x, 12.9 + j * 0.48, Z, 24 - j * 1.9, 0.56, 26 - j * 2.8, tile);
     for (let i = -4; i <= 4; i++)
       for (let j = 0; j < 3; j++) {
-        put(x + i * 2.44, 2.4 + j * 3.64, Z + 13.05, 1.13, 2.32, 0.18, window);
+        const wx = x + i * 2.44, wy = 2.4 + j * 3.64;
+        put(wx, wy, Z + 13.05, 1.13, 2.32, 0.18, window);
+        if ((i * i + j * 7 + s * i) % 5 < 2) litPane(wx, wy, Z + 13.16, 1.02, 2.1, 0.03);
+        put(wx, wy + 0.43, Z + 13.2, 1.13, 0.09, 0.08, shadow);
         put(x + i * 2.44, 1.18 + j * 3.64, Z + 13.12, 1.53, 0.17, 0.36, shadow);
       }
   }
@@ -142,6 +146,10 @@ export function campus(scene, { put, strip, drum }) {
   for (let i = -5; i <= 5; i++) {
     put(X + i * 2.55, 6, Z + 15.6, 1.95, 10, 0.3, window);
     drum(X + i * 2.55, 7, Z + 17, 0.95, 13, 0.95, stone);
+    for (const height of [1.97, 12.62]) {
+      drum(X + i * 2.55, height, Z + 17, 1.38, 0.42, 1.38, stone);
+      put(X + i * 2.55, height + 0.24, Z + 17, 1.56, 0.14, 1.56, shadow);
+    }
   }
   put(X, 14, Z + 16, 33, 2.2, 5, stone);
   put(X, 15.5, Z + 16, 34, 0.6, 5.6, shadow);
@@ -153,6 +161,26 @@ export function campus(scene, { put, strip, drum }) {
       put(X + j * 2.25, 30, Z + side * 7.03, 1.1, 26, 0.22, window);
       put(X + side * 7.03, 30, Z + j * 2.25, 0.22, 26, 1.1, window);
     }
+  for (let floor = 0; floor < 9; floor++) {
+    const y = 18.5 + floor * 2.7;
+    for (let bay = -2; bay <= 2; bay++) {
+      const x = X + bay * 2.25;
+      put(x, y - 1.13, Z + 7.16, 1.22, 0.38, 0.18, shadow);
+      if ((floor * 3 + bay * bay + bay) % 7 < 2) litPane(x, y, Z + 7.16, 0.92, 1.82, 0.05);
+    }
+  }
+  for (const side of [-1, 1]) {
+    litPane(X, 56, Z + 6.46 * side, 12.9, 5.9, 0.04);
+    litPane(X + 6.46 * side, 56, Z, 0.04, 5.9, 12.9);
+    for (let i = 0; i < 3; i++) {
+      const x = X + side * (19 + i * 6);
+      put(x, 0.45, 65, 5.75, 0.88, 2.8, shadow);
+      put(x, 1.05, 65, 5.46, 0.69, 2.54, "#3c6445");
+      drum(x, 1.69, 65, 0.15, 1.4, 0.15, "#413c40");
+      litPane(x, 2.43, 65, 0.42, 0.63, 0.42);
+      put(x, 2.83, 65, 0.65, 0.15, 0.65, "#352c28");
+    }
+  }
   for (const y of [17, 41.6, 43, 51.5, 53, 59]) put(X, y, Z, 15.6, 0.76, 15.6, shadow);
   put(X, 55.9, Z, 12.9, 6.2, 12.9, window);
   for (let i = -3; i <= 3; i++)
@@ -197,7 +225,7 @@ export function campus(scene, { put, strip, drum }) {
   }
   logoBoard(scene, "ut", X, 8, 66, 16);
   for (let j = 0; j < 3; j++) {
-    const x = 423 + j * 36;
+    const x = X + (j - 1) * 36;
     placard(scene, x, 3.1, 70, [15, 18, 21][j], j === 1 ? 3.2 : 2.45, (c, W, H) => {
       c.fillStyle = "#b64d0a";
       c.fillRect(0, 0, W, H);

@@ -647,3 +647,27 @@ body:has(.in-garage) .topbar {
   .fleet-list { grid-template-columns: 1fr 1fr; }
   .fleet-list > div { padding: 8px; }
 }
+
+/* Keep lighting, map and sound reachable on short laptop and landscape screens. */
+@media (max-height: 600px) and (orientation: landscape) {
+  body.drive-mode .topbar { height: 58px; pointer-events: none; }
+  body.drive-mode .topbar :is(.wordmark, .view-switch) { pointer-events: auto; }
+  body.drive-mode .primary-nav { display: none; }
+  #driveView.is-driving .scene-toolbar {
+    display: flex;
+    left: 50%;
+    top: 8px;
+    right: auto;
+    width: max-content;
+    transform: translateX(-50%);
+  }
+  #driveView.is-driving .scene-toolbar :is(.camera-control, .scene-control-label, .atmosphere-name, .scene-utility-button span:last-child) { display: none; }
+  #driveView.is-driving .scene-toolbar #engineAudioToggle,
+  #driveView.is-driving:not(.parked):not(.pit-approach) .scene-toolbar .atmosphere-control { display: flex; }
+  #driveView.is-driving .scene-toolbar button { min-width: 30px; justify-content: center; padding: 0 5px; }
+}
+@media (max-height: 600px) and (orientation: landscape) and (max-width: 730px) {
+  body.drive-mode .wordmark > span, body.drive-mode #portfolioToggle span:last-child { display: none; }
+  body.drive-mode #portfolioToggle { min-width: 40px; padding: 0 8px; }
+  body.drive-mode #portfolioToggle .view-switch-icon { display: inline; }
+}

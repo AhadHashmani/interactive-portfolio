@@ -118,13 +118,21 @@ export function surface(kind) {
       y = Math.floor(k / n);
     const grain = rng() - 0.5;
     const seam = !grass && !road && (y % 128 < 2 || x % 128 < 2);
-    const wear = road ? Math.pow(Math.cos((x / n) * Math.PI * 4), 10) * 5 : 0;
-    const v = f[k] * (grass ? 48 : 22) + grain * (grass ? 54 : road ? 41 : 14) - (seam ? 32 : 0) - wear;
+    // Two lanes per tile. Wheel tracks polish the aggregate, with scattered darker pits.
+    const wear = road ? Math.pow(Math.cos((x / n) * Math.PI * 4), 14) * 9 : 0;
+    const grit = road && grain < -0.43 ? -18 : 0;
+    const v =
+      f[k] * (grass ? 48 : 22) +
+      grain * (grass ? 54 : road ? 41 : 14) -
+      (seam ? 32 : 0) -
+      wear +
+      grit;
     const warm = grass ? f[k] * 15 : 0;
     color.set([byte(base[0] + v + warm), byte(base[1] + v), byte(base[2] + v - warm), 255], k * 4);
-    const r = byte((grass ? 228 : road ? 201 : 189) + v * 0.85 - 2 * wear);
+    const r = byte((grass ? 228 : road ? 180 : 189) + v * 0.85 - 3 * wear);
     rough.set([r, r, r, 255], k * 4);
-    f[k] = f[k] * 0.42 + grain * (grass ? 0.58 : road ? 0.33 : 0.13) - (seam ? 0.38 : 0);
+    f[k] =
+      f[k] * 0.42 + grain * (grass ? 0.58 : road ? 0.33 : 0.13) - (seam ? 0.38 : 0) + grit * 0.01;
   }
   return new T.MeshStandardMaterial({
     map: tile(color, n, repeat, true),
@@ -133,4 +141,50 @@ export function surface(kind) {
     roughness: 1,
     metalness: 0.012,
   });
+}
+
+// Shared microstructure maps keep material response consistent across the car and city.
+export function finish(kind) {
+  const n = 256;
+  const rubber = kind === "rubber";
+  const weave = kind === "carbon";
+  const field = noiseTile(
+    n,
+    390,
+    rubber
+      ? [
+          [9, 92, 0.6],
+          [29, 188, 0.3],
+        ]
+      : [
+          [8, 8, 0.4],
+          [48, 48, 0.5],
+          [160, 160, 0.28],
+        ],
+  );
+  const albedo = new Uint8Array(n * n * 4);
+  const roughness = new Uint8Array(n * n * 4);
+  const rng = randomStream(1839);
+  for (let k = 0; k < field.length; k++) {
+    const x = k % n,
+      y = Math.floor(k / n);
+    const grain = rng() - 0.5;
+    let relief = field[k] + grain * 0.22;
+    if (weave) {
+      const warp = (Math.floor(x / 8) + Math.floor(y / 8)) % 4 < 2;
+      const strand = ((warp ? x : y) % 8) / 8;
+      relief = Math.sin(strand * Math.PI) * 0.48 + (warp ? 0 : -0.38) + grain * 0.12;
+    }
+    const value = byte((weave ? 164 : rubber ? 193 : 235) + relief * (weave ? 146 : 66));
+    const r = byte((weave ? 146 : rubber ? 210 : 196) - relief * 79);
+    albedo.set([value, value, value, 255], 4 * k);
+    roughness.set([r, r, r, 255], 4 * k);
+    field[k] = relief;
+  }
+  const repeat = weave ? 3 : rubber ? 1 : 2;
+  return {
+    map: tile(albedo, n, repeat, true),
+    roughnessMap: tile(roughness, n, repeat),
+    normalMap: normals(field, n, weave ? 0.5 : rubber ? 0.34 : 0.65, repeat),
+  };
 }

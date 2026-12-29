@@ -226,6 +226,7 @@ test("project deep links and the full work archive are independent of driving", 
 });
 
 test("touch layout, reduced motion and direct project access", async ({ browser }) => {
+  test.setTimeout(60000);
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -239,7 +240,8 @@ test("touch layout, reduced motion and direct project access", async ({ browser 
   await page.tap("#startHighlights");
   await expect(page.locator("#touchControls")).toBeVisible();
   await expect(page.locator('[data-control="boost"]')).toBeDisabled();
-  await page.tap("#quickJump");
+  // The first input after starting a drive can overlap software WebGL shader compilation.
+  await page.tap("#quickJump", { timeout: 20000 });
   const pedal = await page.locator('[data-control="accelerate"]').boundingBox();
   await page.mouse.move(pedal.x + pedal.width / 2, pedal.y + pedal.height / 2);
   await page.mouse.down();
@@ -280,6 +282,7 @@ test("research table preserves the published measurements", async ({ page }) => 
 });
 
 test("map travel opens the right campus, employer and project panels", async ({ page }) => {
+  test.setTimeout(60000);
   await page.goto("/");
   await page.click("#freeDrive");
   await expect(page.locator("#atlas .atlas-pin")).toHaveCount(17);
@@ -291,7 +294,7 @@ test("map travel opens the right campus, employer and project panels", async ({ 
     ["tx-flood", "water"],
     ["fifa", "stadium"],
   ]) {
-    await page.click("#sceneMapToggle");
+    await page.click("#sceneMapToggle", { timeout: 20000 });
     if (stop === "scorecastml")
       await page.getByRole("button", { name: "Travel to ScorecastML" }).click();
     else await page.click('[data-stop="' + stop + '"]');
@@ -323,11 +326,12 @@ test("map travel opens the right campus, employer and project panels", async ({ 
 });
 
 test("Map can route to a destination without moving the car", async ({ page }) => {
+  test.setTimeout(60000);
   await page.goto("/");
   await page.click("#freeDrive");
   const marker = page.locator("#miniMapCar");
   const x = await marker.getAttribute("cx");
-  await page.click("#sceneMapToggle");
+  await page.click("#sceneMapToggle", { timeout: 20000 });
   await page.click('[data-travel="route"]');
   await page.click('[data-stop="education"]');
   await expect(marker).toHaveAttribute("cx", x);
@@ -337,4 +341,50 @@ test("Map can route to a destination without moving the car", async ({ page }) =
   await page.click("#quickJump");
   await expect(page.locator("#checkpointNav")).toBeHidden();
   await expect(page.locator("#routeMiniMap .active-route")).toHaveAttribute("d", "");
+});
+
+test("short screens can switch to night and opt in to driving audio", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 960, height: 600 });
+  await page.addInitScript(() => {
+    // Monitor the rendered output without requesting microphone permission.
+    window.outputMeters = [];
+    const connect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (output, ...args) {
+      if (output === this.context.destination) {
+        const meter = this.context.createAnalyser();
+        connect.call(this, meter);
+        window.outputMeters.push(meter);
+      }
+      return connect.call(this, output, ...args);
+    };
+  });
+  await page.goto("/");
+  await page.click("#freeDrive");
+  await page.click('button[data-atmosphere="night"]', { timeout: 20000 });
+  await expect(page.locator("#driveView")).toHaveAttribute("data-atmosphere", "night");
+  const toggle = page.locator("#engineAudioToggle");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  // A library may have connected a silent node. Check samples across every output.
+  const audible = () =>
+    page.evaluate(() =>
+      window.outputMeters.some((meter) => {
+        if (meter.context.state !== "running") return false;
+        const data = new Float32Array(meter.fftSize);
+        meter.getFloatTimeDomainData(data);
+        return data.some((v) => Math.abs(v) > 0.0001);
+      }),
+    );
+  expect(await audible()).toBe(false);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.down("w");
+  await expect.poll(audible).toBe(true);
+  await page.keyboard.up("w");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(audible).toBe(false);
+  expect(
+    await page.evaluate(() => window.outputMeters.some((m) => m.context.state === "closed")),
+  ).toBe(true);
 });
