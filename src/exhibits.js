@@ -273,3 +273,24 @@ export function fleetSnapshot() {
   panel.append(header, fleet);
   return panel;
 }
+
+// Reuse the destination artwork and accent colors in the portfolio index.
+export function projectArt(id) {
+  if (!themes[id]) return null;
+  const [color, kind] = themes[id];
+  const art = el("span", "project-art");
+  art.setAttribute("aria-hidden", "true");
+  art.style.setProperty("--accent", color);
+  if (kind === "grid") {
+    const car = el("img", "");
+    car.src = asset("grid-car.png");
+    car.alt = "";
+    car.loading = "lazy";
+    art.append(car);
+  } else if (kind === "launchcode") {
+    art.append(brand("launchcode"));
+  } else {
+    art.innerHTML = `<svg viewBox="0 0 290 180" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">${motif(kind)}</svg>`;
+  }
+  return art;
+}

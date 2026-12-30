@@ -388,3 +388,51 @@ test("short screens can switch to night and opt in to driving audio", async ({ p
     await page.evaluate(() => window.outputMeters.some((m) => m.context.state === "closed")),
   ).toBe(true);
 });
+
+test("recruiter view searches the archive without loading the driving scene", async ({ page }) => {
+  const resources = [];
+  page.on("request", (request) => resources.push(request.url()));
+  await page.goto("/#portfolio");
+  await expect(page.locator("#currentRoles button")).toHaveCount(3);
+  await page.getByRole("button", { name: /Togetherwork/ }).click();
+  await expect(page.locator("#dialogTitle")).toContainText("Togetherwork");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#currentRoles button").first()).toBeFocused();
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.locator("#projectQuery").fill("warehouse FastAPI");
+  await expect(page.locator(".project-card")).toHaveCount(1);
+  const card = page.locator('[data-project="roboticsops"]');
+  await card.click();
+  await expect(page).toHaveURL(/#project\/roboticsops$/);
+  await expect(page.locator(".copy-link")).toBeVisible();
+  await page.goBack();
+  await expect(card).toBeFocused();
+  await expect(page.locator("#projectQuery")).toHaveValue("warehouse FastAPI");
+  await page.locator("#projectQuery").fill("not-a-match");
+  await expect(page.locator(".no-projects")).toBeVisible();
+  await page.locator(".project-card-more").click();
+  await page.locator("#projectFilters").getByText("Live demos").click();
+  await expect(page.locator(".project-card")).toHaveCount(projects.filter((p) => p.demo).length);
+  expect(resources.filter((url) => /\/city[-.]|\.wasm|\.mp4/.test(url))).toEqual([]);
+  await page.locator("#portfolioToggle").click();
+  await expect(page.locator("#driveView")).toHaveClass(/has-city/);
+});
+
+test("phone navigation, filters and printable profile work independently of the current search", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/#portfolio");
+  await expect(page.locator('.primary-nav a[href="#contact"]')).toBeInViewport({ ratio: 0.98 });
+  await page.locator('.primary-nav a[href="#projects"]').click();
+  await page.selectOption("#compactFilter", "Research");
+  await expect(page.locator('[data-project="football-value"]')).toBeVisible();
+  await page.locator("#projectQuery").fill("XGBoost");
+  await expect(page.locator(".project-card")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#printSummary")).toContainText("Axiom Finance");
+  await expect(page.locator("#printSummary")).toContainText("TxFlood");
+  const pdf = await page.pdf({ format: "Letter" });
+  expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+});

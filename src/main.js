@@ -1,5 +1,6 @@
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import { animate, stagger } from "motion";
+import { currentRoles, projectIndex, prepareProfile } from "./portfolio.js";
 import { driveAudio } from "./drive-audio.js";
 import { navigate } from "./navigation.js";
 import { setupAtlas, positionOnMap, drawMapRoute } from "./atlas.js";
@@ -101,7 +102,7 @@ const SCENERY_TREES = [];
 const SCENERY_STREETLIGHTS = [];
 const canvas = document.querySelector("#worldCanvas");
 const context = canvas.getContext("2d");
-const TREE_SPRITES = createTreeSprites();
+let treeSprites;
 const driveView = document.querySelector("#driveView");
 const atmosphereCanvas = document.querySelector("#atmosphereCanvas");
 let atmosphereRenderer;
@@ -111,6 +112,7 @@ function useFallback(error) {
   console.warn("Using Canvas driving view", error);
   city = null;
   fallback = true;
+  treeSprites ??= createTreeSprites();
   driveView.classList.remove("has-city");
   document.querySelector("#city").hidden = true;
   atmosphereRenderer = createAtmosphereRenderer(atmosphereCanvas);
@@ -347,7 +349,9 @@ function renderExperience() {
     main.append(element("p", "experience-summary", item.summary));
     const bullets = element("ul", "experience-bullets");
     item.contributions.forEach((contribution) => bullets.append(element("li", "", contribution)));
-    main.append(bullets, makeTagRow(item.tools));
+    const details = element("details", "experience-details");
+    details.append(element("summary", "", "Contributions & tools"), bullets, makeTagRow(item.tools));
+    main.append(details);
     card.append(meta, main);
     list.append(card);
   });
@@ -368,52 +372,6 @@ function renderEducation() {
   });
 }
 
-function renderProjectCard(project) {
-  const card = element("button", "project-card");
-  card.dataset.project = project.id;
-  card.type = "button";
-  card.setAttribute("aria-label", `Read about ${project.title}`);
-  card.addEventListener("click", () => openProject(project.id));
-  const topline = element("div", "project-topline");
-  topline.append(element("span", "project-category", project.category));
-  topline.append(element("span", "project-link-mark", project.link ? "↗" : "＋"));
-  card.append(
-    topline,
-    element("h3", "", project.title),
-    element("p", "", project.summary),
-    element("span", "project-status", project.status),
-  );
-  return card;
-}
-
-function renderProjects(showAll = false) {
-  const list = document.querySelector("#projectList");
-  list.replaceChildren();
-  const visibleProjects = showAll
-    ? projects
-    : projects
-      .filter((project) => project.featured)
-      .sort((a, b) => (a.highlightOrder ?? Infinity) - (b.highlightOrder ?? Infinity));
-  visibleProjects.forEach((project) => list.append(renderProjectCard(project)));
-  if (!showAll) {
-    const button = element("button", "project-card-more", `View all ${projects.length} project records ↓`);
-    button.type = "button";
-    button.addEventListener("click", () => {
-      renderProjects(true);
-    });
-    list.append(button);
-  } else {
-    list.append(createCollapseProjectsButton());
-  }
-}
-
-function createCollapseProjectsButton() {
-  const button = element("button", "project-card-more", "Show selected projects ↑");
-  button.type = "button";
-  button.addEventListener("click", () => renderProjects(false));
-  return button;
-}
-
 function renderSkills() {
   const list = document.querySelector("#skillsList");
   skillGroups.forEach((group) => {
@@ -428,7 +386,7 @@ function renderCommunity() {
   community.forEach((item) => {
     const card = element("article", "community-card");
     card.append(
-      element("time", "", item.dates),
+      ...(item.dates === "Dates not recorded" ? [] : [element("time", "", item.dates)]),
       element("h3", "", item.organization),
       element("p", "community-role", item.role),
       element("p", "", item.details),
@@ -440,10 +398,12 @@ function renderCommunity() {
 function hydratePortfolioCopy() {
   document.querySelector(".about-copy").textContent = profile.about;
   document.querySelector(".portfolio-intro h1").firstChild.textContent = profile.name;
-  document.querySelector(".portfolio-lede").textContent = `${profile.headline}—connecting thoughtful analysis with practical tools.`;
+  document.querySelector(".portfolio-lede").textContent = profile.headline;
   renderExperience();
   renderEducation();
-  renderProjects();
+  currentRoles(openExperienceItem, goToPortfolioSection);
+  projectIndex(openProject);
+  prepareProfile();
   renderSkills();
   renderCommunity();
 }
@@ -477,18 +437,18 @@ function openDialog(contentId, title, render, route = contentId) {
     game.dialogHistoryEntry = false;
     const currentHash = window.location.hash || (game.previousView === "portfolio" ? "#portfolio" : "#home");
     const routeHash = route ? `#${route}` : null;
-    const currentProjectRoute = routeHash === currentHash && route?.startsWith("project/");
-    const directProjectRoute = currentProjectRoute
-      && !history.state?.portfolioDrive;
-    if (directProjectRoute) {
-      history.replaceState({ portfolioDrive: true }, "", `${window.location.pathname}${window.location.search}#projects`);
+    const detailLink = routeHash === currentHash && /^(project|experience)\//.test(route);
+    const parent = contentId === "experience" ? "#experience" : "#projects";
+    if (detailLink && !history.state?.portfolioDrive) {
+      history.replaceState({ portfolioDrive: true }, "", `${window.location.pathname}${window.location.search}${parent}`);
       history.pushState({ portfolioDrive: true }, "", `${window.location.pathname}${window.location.search}${routeHash}`);
     }
-    game.dialogHistoryEntry = currentProjectRoute;
+    game.dialogHistoryEntry = detailLink;
     game.previousHash = currentHash;
     game.dialogOrigin = {
       view: game.previousView,
-      hash: currentProjectRoute ? "#projects" : currentHash,
+      hash: detailLink ? parent : currentHash,
+      detailLink,
       scrollY: window.scrollY,
       focus: document.activeElement instanceof HTMLElement ? document.activeElement : null,
     };
@@ -514,7 +474,7 @@ function openDialog(contentId, title, render, route = contentId) {
   if (!dialog.open) dialog.showModal();
   if (!reducedMotion.matches) animate(dialogContent, { opacity: [0, 1], y: [10, 0] }, { duration: .23 });
   const heading = dialogContent.querySelector("h2");
-  dialog.setAttribute("aria-labelledby", heading ? "dialogTitle" : "dialogTitle");
+  dialog.setAttribute("aria-labelledby", "dialogTitle");
   if (heading) {
     heading.id = "dialogTitle";
     heading.tabIndex = -1;
@@ -547,12 +507,25 @@ function appendDialogActions(container, actions) {
       button.addEventListener("click", resumeCheckpointRoute);
       row.append(button);
     } else if (action.kind === "share") {
-      const link = element("a", "", action.label);
-      link.href = new URL(`#project/${action.projectId}`, window.location.href).href;
-      link.target = "_blank";
-      link.rel = "noreferrer";
-      link.append(document.createTextNode(" ↗"));
-      row.append(link);
+      const url = new URL(`#project/${action.projectId}`, window.location.href).href;
+      const copy = element("button", "copy-link", "Copy project link");
+      copy.type = "button";
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          copy.textContent = "Link copied ✓";
+          announce("Project link copied");
+          setTimeout(() => { copy.textContent = "Copy project link"; }, 2200);
+        } catch {
+          const field = element("input", "manual-copy");
+          field.readOnly = true;
+          field.value = url;
+          field.setAttribute("aria-label", "Project link to copy");
+          copy.replaceWith(field);
+          field.select();
+        }
+      });
+      row.append(copy);
     } else {
       appendExternalLink(row, action.href, action.label);
     }
@@ -567,7 +540,7 @@ function renderProjectDetail(container, project) {
   const links = [];
   if (project.demo) links.push({ kind: "link", href: project.demo, label: project.demoLabel });
   if (project.link) links.push({ kind: "link", href: project.link, label: "Open repository" });
-  if (project.featured) links.push({ kind: "share", projectId: project.id, label: "Shareable exhibit link" });
+  links.push({ kind: "share", projectId: project.id });
   if (links.length) {
     appendDialogActions(container, links);
     const row = container.querySelector(".dialog-actions");
@@ -762,7 +735,7 @@ function openSection(sectionId, route = sectionId) {
 
   if (sectionId === "projects") {
     openDialog(sectionId, "Project archive", (container) => {
-      appendHeading(container, "PROJECT EXPRESSWAY", "Project archive", `${projects.length} project records. Descriptions preserve source limitations and contribution status.`);
+      appendHeading(container, "PROJECT EXPRESSWAY", "Project archive", `${projects.length} projects, including research, prototypes and coursework. Select a title to see the details.`);
       projects.forEach((project) => {
         const entry = element("article", "dialog-project-entry");
         const button = element("button", "dialog-project-link", project.title);
@@ -778,7 +751,7 @@ function openSection(sectionId, route = sectionId) {
 
   if (sectionId === "skills") {
     openDialog(sectionId, "Skills", (container) => {
-      appendHeading(container, "SKILLS GARAGE", "Tools of the trade", "Grouped by practice, without unsupported proficiency scores.");
+      appendHeading(container, "SKILLS GARAGE", "Tools of the trade", "Here’s where I’ve used these tools in my projects and work.");
       skillGroups.forEach((group) => {
         const entry = element("div", "dialog-entry");
         entry.append(element("h3", "", group.name), makeTagRow(group.skills), element("p", "", group.evidence));
@@ -791,8 +764,7 @@ function openSection(sectionId, route = sectionId) {
 
   if (sectionId === "contact") {
     openDialog(sectionId, "Contact", (container) => {
-      appendHeading(container, "CONTACT PIT STOP", "Let’s make something useful.", "For professional conversations, collaboration, or just to say hello.");
-      container.append(element("p", "dialog-note", "Email and phone are not shown here until public-use preferences are confirmed."));
+      appendHeading(container, "CONTACT PIT STOP", "Get in touch", "Reach me on LinkedIn about data science, analytics or engineering roles.");
       appendDialogActions(container, [
         { kind: "link", href: profile.linkedin, label: "Connect on LinkedIn" },
         { kind: "link", href: profile.github, label: "Explore GitHub" },
@@ -833,6 +805,12 @@ function restoreDialogOrigin(origin) {
     game.pitVisit=false;
     showDrive(false,true);
     startPitScene("install");
+    return;
+  }
+  if (origin.detailLink) {
+    const heading = document.querySelector(origin.hash + " h2");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
     return;
   }
   if (origin.view === "portfolio") showPortfolio(false, true);
@@ -882,13 +860,14 @@ function announce(message) {
 }
 
 function showPortfolio(scrollToId = false, preserveScroll = false) {
+  stopLoop();
   document.body.classList.remove("drive-mode");
   engineAudio?.update(null);
   document.querySelector("#portfolioToggle span:last-child").textContent = "Back to drive";
   driveView.hidden = true;
   portfolioView.hidden = false;
   clearInput();
-  if (!preserveScroll) window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
+  if (!preserveScroll && !scrollToId) window.scrollTo({ top: 0, behavior: "instant" });
   if (scrollToId) {
     requestAnimationFrame(() => {
       document.getElementById(scrollToId)?.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
@@ -901,6 +880,8 @@ function showDrive(showWelcome = false, preserveScroll = false) {
   document.querySelector("#portfolioToggle span:last-child").textContent = "View portfolio";
   portfolioView.hidden = true;
   driveView.hidden = false;
+  loadCity();
+  if (game.driving) startLoop();
   if (showWelcome) {
     setDriving(false);
     game.activePrompt = null;
@@ -1355,6 +1336,7 @@ function updateCheckpointNavigation() {
 }
 
 function resizeCanvas() {
+  if (driveView.hidden) return;
   const bounds = driveView.getBoundingClientRect();
   game.width = Math.max(1, bounds.width);
   game.height = Math.max(1, bounds.height);
@@ -2201,7 +2183,7 @@ function drawTree({ x, y, radius, variant }) {
   const height = size * 3.2;
   context.save();
   context.globalAlpha = clamp((RENDER_DISTANCE - base.depth) / (RENDER_DISTANCE * .24), .16, 1);
-  context.drawImage(TREE_SPRITES[variant], base.x - width * .5, base.y - height, width, height);
+  context.drawImage(treeSprites[variant], base.x - width * .5, base.y - height, width, height);
   context.restore();
 }
 
@@ -4160,14 +4142,21 @@ function frame(timestamp) {
     reportFrameError(error);
     drawFrameRecovery();
   } finally {
-    requestAnimationFrame(frame);
+    if (game.running) frameId = requestAnimationFrame(frame);
   }
+}
+
+let frameId;
+function stopLoop() {
+  game.running = false;
+  game.lastFrame = 0;
+  cancelAnimationFrame(frameId);
 }
 
 function startLoop() {
   if (game.running) return;
   game.running = true;
-  requestAnimationFrame(frame);
+  frameId = requestAnimationFrame(frame);
 }
 
 function setDriving(active, routeMode = game.routeMode) {
@@ -4175,6 +4164,8 @@ function setDriving(active, routeMode = game.routeMode) {
     game.highlightIndex = 0;
   }
   game.driving = active;
+  if (active) startLoop();
+  else stopLoop();
   driveView.classList.remove("parked");
   game.routeMode = routeMode;
   document.body.classList.toggle("drive-mode", active);
@@ -4329,12 +4320,11 @@ function handleRoute() {
     openExperienceItem(experienceId, hash);
     return;
   }
-  if (["experience", "education", "projects", "skills", "contact"].includes(hash)) {
-    showPortfolio(false);
-    document.getElementById(hash)?.scrollIntoView({ behavior: "auto", block: "start" });
+  if (["about", "experience", "education", "projects", "skills", "community", "contact"].includes(hash)) {
+    showPortfolio(hash);
     return;
   }
-  if (["about", "help"].includes(hash)) {
+  if (hash === "help") {
     showDrive(false);
     openSection(hash, null);
     return;
@@ -4537,9 +4527,6 @@ function installEvents() {
       }
     });
   });
-  document.querySelectorAll('.social-links [data-open-section]').forEach((button) => {
-    button.addEventListener("click", () => openSection(button.dataset.openSection));
-  });
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("keyup", handleKeyUp);
   window.addEventListener("blur", clearInput);
@@ -4557,8 +4544,13 @@ function installEvents() {
     const origin = game.dialogOpen
       ? closeDialog({ fromHistory: true, restoreOrigin: true })
       : null;
-    handleRoute();
-    if (origin) restoreDialogOrigin(origin);
+    // Closing a card should preserve its search, position and keyboard focus.
+    if (origin && !origin.detailLink && (location.hash || "#home") === origin.hash) {
+      restoreDialogOrigin(origin);
+    } else {
+      handleRoute();
+      if (origin?.detailLink) restoreDialogOrigin(origin);
+    }
   });
   window.addEventListener("hashchange", () => {
     if (skipHashChange) {
@@ -4578,7 +4570,7 @@ function initializeScrollAnimations() {
       entry.target.classList.add("is-visible");
       activeObserver.unobserve(entry.target);
     });
-  }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+  }, { threshold: 0, rootMargin: "100px 0px" });
   sections.forEach((section) => {
     section.classList.add("motion-ready");
     observer.observe(section);
@@ -4630,11 +4622,19 @@ function initialize() {
     document.querySelector("#startHighlights").textContent = "Canvas unavailable";
     document.querySelector("#drivingStatus").textContent = "CANVAS UNAVAILABLE · BROWSE THE PORTFOLIO";
   }
-  resizeCanvas();
-  startLoop();
-  if (window.location.hash) handleRoute();
-  if (!reducedMotion.matches) animate(".welcome-card > *", { y: [14, 0], opacity: [0, 1] }, { delay: stagger(.055), duration: .46 });
+  handleRoute();
+  if (!driveView.hidden && !reducedMotion.matches) {
+    animate(".welcome-card > *", { y: [14, 0], opacity: [0, 1] }, { delay: stagger(.055), duration: .46 });
+  }
+}
+
+// A shared portfolio or project link should never pay for the 3D scene.
+let cityRequested = false;
+function loadCity() {
+  if (cityRequested) return;
+  cityRequested = true;
   import("./city.js").then(({ createCity }) => {
+    if (driveView.hidden) { cityRequested = false; return; }
     city = createCity(document.querySelector("#city"), {
       roads: ROAD_SEGMENTS, buildings: BUILDINGS, stadium: STADIUM, trees: SCENERY_TREES,
       lamps: SCENERY_STREETLIGHTS, fountain: FOUNTAIN, districts, exhibits: SCENE_DESTINATIONS,

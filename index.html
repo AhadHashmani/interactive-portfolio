@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./drive.css" />
     <link rel="stylesheet" href="./stops.css" />
+    <link rel="stylesheet" href="./portfolio.css" />
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
@@ -34,9 +35,9 @@
       </a>
       <nav class="primary-nav" aria-label="Portfolio sections">
         <a href="#about">About</a>
-        <a href="#experience">Experience</a>
-        <a href="#education">Education</a>
         <a href="#projects">Projects</a>
+        <a href="#experience"><span class="full-role-label">Experience</span><span class="short-role-label">Work</span></a>
+        <a href="#education">Education</a>
         <a href="#skills">Skills</a>
         <a href="#contact">Contact</a>
       </nav>
@@ -49,7 +50,7 @@
     <main>
       <section class="drive-view" id="driveView" data-atmosphere="golden-hour" data-camera="chase" aria-label="Interactive portfolio map" tabindex="0">
         <canvas id="sunset" aria-hidden="true"></canvas>
-        <img class="backup-car" src="/grid-car.png" alt="" />
+        <img class="backup-car" loading="lazy" src="/grid-car.png" alt="" />
         <canvas id="city" aria-hidden="true"></canvas>
         <canvas id="worldCanvas" aria-hidden="true"></canvas>
         <canvas id="atmosphereCanvas" class="atmosphere-canvas" aria-hidden="true"></canvas>
@@ -200,63 +201,73 @@
 
       <section class="portfolio-view" id="portfolioView" hidden aria-label="Standard portfolio">
         <div class="portfolio-intro" id="about">
-          <div class="eyebrow"><span class="eyebrow-line"></span> ABOUT / 00</div>
           <div class="portfolio-hero-grid">
             <div>
+              <div class="eyebrow"><span class="eyebrow-line"></span> Austin, TX</div>
               <h1>Ahad Hashmani<span class="hero-period">.</span></h1>
-              <p class="portfolio-lede">Data science, analytics, and engineering—connecting thoughtful analysis with practical tools.</p>
+              <p class="portfolio-lede"></p>
+              <p class="about-copy"></p>
+              <div class="social-links">
+                <a href="https://www.linkedin.com/in/ahadhashmani" target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+                <a href="https://github.com/AhadHashmani" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+                <button type="button" id="printProfile">Print profile</button>
+              </div>
             </div>
-            <div class="portfolio-intro-aside">
-              <span class="availability-dot"></span>
-              <span>Currently pursuing an M.S. in Data Science<br />at The University of Texas at Austin</span>
-            </div>
-          </div>
-          <p class="about-copy">I’m a data science graduate student at The University of Texas at Austin. My experience spans product reporting, operations analytics, data engineering, and applied research—alongside projects in machine learning, simulation, and data systems.</p>
-          <div class="social-links">
-            <a href="https://www.linkedin.com/in/ahadhashmani" target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
-            <a href="https://github.com/AhadHashmani" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-            <button type="button" data-open-section="contact">Get in touch <span aria-hidden="true">↗</span></button>
+            <aside class="current-work" aria-label="Current roles and education">
+              <div class="eyebrow">Currently</div>
+              <div id="currentRoles"></div>
+            </aside>
           </div>
         </div>
 
         <div class="portfolio-body">
+          <section class="portfolio-section projects-section" id="projects">
+            <div class="section-heading">
+              <div><div class="eyebrow">01 / Projects</div><h2 id="projectsTitle">Selected work</h2></div>
+              <label class="project-search">
+                <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                <input type="search" id="projectQuery" aria-label="Search all projects and technologies" placeholder="Search projects or skills" autocomplete="off"/>
+              </label>
+            </div>
+            <div class="project-tools">
+              <div id="projectFilters" role="group" aria-label="Filter projects"></div>
+              <select id="compactFilter" aria-label="Filter projects"></select>
+              <span id="projectCount" role="status"></span>
+            </div>
+            <div id="projectList" class="project-grid"></div>
+          </section>
+
           <section class="portfolio-section" id="experience">
-            <div class="section-heading"><div><div class="eyebrow">01 / EXPERIENCE</div><h2>Where I’ve worked</h2></div><span class="section-count">05 ROLES</span></div>
+            <div class="section-heading"><div><div class="eyebrow">02 / EXPERIENCE</div><h2>Where I’ve worked</h2></div><span class="section-count">05 ROLES</span></div>
             <div id="experienceList" class="experience-list"></div>
           </section>
 
           <section class="portfolio-section education-section" id="education">
-            <div class="section-heading"><div><div class="eyebrow">02 / EDUCATION</div><h2>Learning in motion</h2></div><span class="section-count">AUSTIN, TX</span></div>
+            <div class="section-heading"><div><div class="eyebrow">03 / EDUCATION</div><h2>Education</h2></div><span class="section-count">AUSTIN, TX</span></div>
             <div id="educationList" class="education-list"></div>
           </section>
 
-          <section class="portfolio-section projects-section" id="projects">
-            <div class="section-heading"><div><div class="eyebrow">03 / SELECTED PROJECTS</div><h2>Selected work</h2></div><span class="section-count">23 PROJECTS</span></div>
-            <p class="section-intro">Open a project for the method, results and source code. The full archive also includes coursework, experiments and forks.</p>
-            <div id="projectList" class="project-grid"></div>
-          </section>
-
           <section class="portfolio-section skills-section" id="skills">
-            <div class="section-heading"><div><div class="eyebrow">04 / TOOLKIT</div><h2>Tools of the trade</h2></div><span class="section-count">EVIDENCE-LED</span></div>
-            <p class="section-intro">A working toolkit, not a set of proficiency scores. Skills are grouped by the kinds of work they support.</p>
+            <div class="section-heading"><div><div class="eyebrow">04 / TOOLKIT</div><h2>Technical skills</h2></div></div>
             <div id="skillsList" class="skills-grid"></div>
           </section>
 
           <section class="portfolio-section community-section" id="community">
-            <div class="section-heading"><div><div class="eyebrow">COMMUNITY / 05</div><h2>Beyond the day job</h2></div><span class="section-count">SERVICE & LEADERSHIP</span></div>
+            <div class="section-heading"><div><div class="eyebrow">05 / COMMUNITY</div><h2>Leadership & service</h2></div><span class="section-count">SERVICE & LEADERSHIP</span></div>
             <div id="communityList" class="community-grid"></div>
           </section>
 
           <section class="contact-section" id="contact">
-            <div class="eyebrow"><span class="eyebrow-line"></span> 05 / CONTACT</div>
-            <h2>Let’s make<br /><em>something useful.</em></h2>
-            <p>For professional conversations, collaboration, or just to say hello.</p>
+            <div class="eyebrow"><span class="eyebrow-line"></span> 06 / CONTACT</div>
+            <h2>Get in touch</h2>
+            <p>Reach me on LinkedIn about data science, analytics or engineering roles.</p>
             <div class="contact-actions">
               <a href="https://www.linkedin.com/in/ahadhashmani" target="_blank" rel="noreferrer">Connect on LinkedIn <span aria-hidden="true">↗</span></a>
               <a href="https://github.com/AhadHashmani" target="_blank" rel="noreferrer">Explore my GitHub <span aria-hidden="true">↗</span></a>
             </div>
           </section>
         </div>
+        <article id="printSummary" aria-label="Printable profile"></article>
         <footer class="portfolio-footer"><a href="#home">AHAD HASHMANI<span>.</span></a><span>PORTFOLIO DRIVE · 2026</span><button id="backToMap" type="button">Back to the map ↑</button></footer>
       </section>
     </main>

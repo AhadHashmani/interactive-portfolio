@@ -1,6 +1,8 @@
 # Portfolio Drive
 
-Explore Ahad Hashmani’s work in data science, analytics and engineering through a ten-stop drive or a conventional portfolio. The opening screen links directly to four projects. **View portfolio** opens the résumé, research, project archive and contact links without requiring a drive.
+Explore Ahad Hashmani’s work in data science, analytics and engineering through a ten-stop drive or a conventional portfolio. The opening screen links directly to four projects. **View portfolio** opens the current roles, research, project archive and contact links without requiring a drive.
+
+For recruiting, share the site URL with `#portfolio` appended. The profile and direct project links skip the 3D bundle until a visitor opens the drive. Search across projects by tool or topic, copy a project link, or choose **Print profile** to print or save a one-page overview. It uses the public portfolio content and keeps personal contact details private.
 
 ![Portfolio Drive with an original GRID car and a sunset over Austin](public/social-preview.jpg)
 

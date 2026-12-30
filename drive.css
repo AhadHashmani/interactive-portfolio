@@ -742,28 +742,6 @@ body.drive-mode .view-switch {
 .portfolio-view .social-links > * {
   font-size: 13px;
 }
-#projectList [data-project="grid-f1-racing"] {
-  background:
-    url("/grid-car.png") right center / 52% auto no-repeat,
-    linear-gradient(110deg, #191c28 42%, #593439);
-  grid-column: 1/-1;
-  min-height: 260px;
-  justify-content: center;
-}
-#projectList [data-project="grid-f1-racing"] .project-status {
-  margin-top: 0;
-}
-#projectList [data-project="grid-f1-racing"] p {
-  max-width: min(390px, 50%);
-}
-@media (max-width: 700px) {
-  #projectList [data-project="grid-f1-racing"] {
-    background: #231e27;
-  }
-  #projectList [data-project="grid-f1-racing"] p {
-    max-width: 100%;
-  }
-}
 .research-results {
   width: 100%;
   border-collapse: collapse;

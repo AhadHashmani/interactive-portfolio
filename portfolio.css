@@ -1,0 +1,232 @@
+/* The reading view shares the drive's palette and uses a fixed text measure. */
+.portfolio-view {
+  --gutter: clamp(18px, 5vw, 56px);
+  --muted: #bdc4d3;
+  --panel-line: #ffffff20;
+  padding-top: 84px;
+  overflow-wrap: anywhere;
+}
+.portfolio-intro {
+  background: radial-gradient(ellipse at 78% 0%, #302534 0%, transparent 55%), #131622;
+  padding: clamp(36px, 4.4vw, 72px) 0;
+}
+.portfolio-hero-grid, .portfolio-body {
+  max-width: 1192px;
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+.portfolio-hero-grid { grid-template-columns: 1.55fr 1fr; align-items: center; gap: 7%; }
+.portfolio-view .eyebrow { color: var(--lime); text-transform: uppercase; letter-spacing: .12em; }
+.portfolio-intro h1 {
+  font-size: clamp(43px, 6.2vw, 77px);
+  letter-spacing: -.065em;
+  line-height: 1.03;
+  margin: 15px 0 0;
+}
+.portfolio-lede { color: #f7f4ee; font-weight: 600; margin-top: 12px; font-size: clamp(17px, 1.7vw, 22px); }
+.portfolio-view .about-copy { max-width: 59ch; margin: 12px 0 0; text-wrap: pretty; font-size: 16px; }
+.social-links { gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+.portfolio-view .social-links > *, .contact-actions a {
+  border: 1px solid #ffffff36;
+  border-radius: 8px;
+  padding: 0 15px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font: 650 14px var(--sans);
+}
+.social-links a:first-child, .contact-actions a:first-child { background: var(--lime); color: #151720; border-color: transparent; }
+.social-links a:first-child span, .contact-actions a:first-child span { color: inherit; }
+.social-links > :hover, .contact-actions a:hover { border-color: var(--lime); filter: brightness(1.1); }
+.current-work { border-left: 1px solid var(--panel-line); padding-left: clamp(20px, 3vw, 46px); }
+.current-work .eyebrow { margin: 0 0 8px; }
+.current-row {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  gap: 15px;
+  align-items: center;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  padding: 15px 0;
+  border: none;
+  background: transparent;
+}
+.current-row + .current-row { border-top: 1px solid var(--panel-line); }
+.current-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; font-weight: 800; background: #ffffff0c; border: 1px solid var(--panel-line); }
+.ut-mark { color: #ffb477; }
+.current-row strong { font-size: 17px; letter-spacing: -.025em; }
+.current-row strong + span { display: block; color: var(--muted); font-size: 14px; margin-top: 3px; }
+.row-arrow { color: #b7bfcd; font-size: 20px; }
+.current-row:hover :is(strong, .row-arrow) { color: var(--lime); }
+.portfolio-section, .contact-section { padding: clamp(36px, 4.6vw, 64px) 0; }
+.portfolio-section :is(.section-count, .tag) { color: var(--muted); }
+.portfolio-view .section-heading { margin-bottom: 24px; }
+.portfolio-view .section-heading h2 { margin-top: 7px; }
+.project-search {
+  width: min(100%, 320px);
+  border: 1px solid #ffffff32;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #191e2a;
+  min-height: 46px;
+  padding: 0 14px;
+  color: var(--muted);
+}
+.project-search:focus-within { outline: 2px solid var(--lime); outline-offset: 2px; }
+.project-search input {
+  font: 16px var(--sans);
+  background: transparent;
+  border: none;
+  outline: none;
+  color: white;
+  min-width: 0;
+  flex: 1;
+  color-scheme: dark;
+}
+.project-search input::placeholder { color: #a8afc1; }
+.project-tools, #projectFilters { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.project-tools { justify-content: space-between; margin-bottom: 20px; }
+#projectFilters button {
+  background: #ffffff06;
+  padding: 0 15px;
+  min-height: 39px;
+  border-radius: 20px;
+  border: 1px solid var(--panel-line);
+  cursor: pointer;
+  font: 600 14px var(--sans);
+  color: #cfd6e2;
+}
+#projectFilters button:hover { border-color: var(--lime); }
+#projectFilters [aria-pressed="true"] { background: #f8f5ee; color: #11151d; }
+#projectCount { font: 12px var(--mono); color: var(--muted); }
+.project-grid { gap: 18px; }
+#projectList .project-card { border-radius: 14px; padding: 22px; min-width: 0; }
+.project-card::after { display: none; }
+.project-art {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: calc(100% + 44px);
+  height: clamp(136px, 13vw, 174px);
+  margin: -22px -22px 20px;
+  color: var(--accent);
+  background:
+    linear-gradient(#ffffff07 1px, transparent 1px) center / 26px 26px,
+    linear-gradient(90deg,#ffffff07 1px, transparent 1px) center / 26px 26px,
+    radial-gradient(ellipse at 60% 130%, color-mix(in srgb, var(--accent) 38%, #131623), #101421);
+}
+.project-art svg { width: 100%; height: 100%; max-height: 140px; }
+.project-art :is(svg, img) { transition: transform .3s ease; }
+.project-art img:not(.stop-brand) { width: 80%; max-width: 360px; height: 100%; object-fit: contain; min-height: 0; }
+.project-card:hover .project-art :is(svg, img) { transform: scale(1.05); }
+.project-name { color: white; font: 700 22px/1.2 var(--sans); letter-spacing: -.03em; margin-block: 13px 9px; }
+.project-description { color: var(--muted); font-size: 15px; line-height: 1.55; }
+.portfolio-view .tag { font: 500 13px var(--sans); border-radius: 6px; background: #ffffff04; }
+.project-status { color: #c1cadb; line-height: 1.5; }
+#projectList .project-card-more, .no-projects { grid-column: 1/-1; min-height: 46px; font: 600 15px var(--sans); border-radius: 9px; }
+#contentDialog .dialog-actions .copy-link, .manual-copy { background: transparent; border: 1px solid #ffffff36; color: var(--stop); min-width: 0; }
+.manual-copy { width: 230px; font-size: 16px; }
+.experience-card { background: transparent; grid-template-columns: minmax(170px, .4fr) 1.6fr; }
+.experience-meta time, .experience-meta span, .education-card time, .community-card time { font-size: 12px; }
+.experience-meta .job-logo { color: var(--brand-color); }
+.experience-main h3 { font-size: 21px; letter-spacing: -.025em; }
+.experience-main .experience-role, .community-card .community-role { color: #e2e6ed; font-size: 16px; font-weight: 550; }
+.experience-summary, .experience-bullets, .skill-card p, .community-card p:last-child,
+.education-card .education-note, .contact-section > p { color: var(--muted); font-size: 15px; line-height: 1.55; }
+.experience-details summary { padding-top: 12px; cursor: pointer; color: var(--lime); font-weight: 600; font-size: 14px; min-height: 40px; }
+.experience-details summary:focus-visible { outline: 2px solid var(--lime); }
+.experience-details ul { margin: 6px 0; }
+.education-card, .skill-card, .community-card { border-radius: 12px; }
+.education-card h3, .community-card h3, .skill-card h3 { font: 650 17px var(--sans); }
+.education-card .degree { color: white; font-size: 17px; }
+.portfolio-footer, .portfolio-footer button { font-size: 12px; }
+#printSummary { display: none; }
+
+@media (max-width: 1000px) {
+  html:has(#driveView[hidden]) { scroll-padding-top: 132px; }
+  body:has(#driveView[hidden]) .primary-nav {
+    display: flex;
+    position: fixed;
+    top: 80px;
+    inset-inline: 0;
+    padding-inline: 5vw;
+    height: 46px;
+    background: #111521;
+    border-bottom: 1px solid #ffffff19;
+    white-space: nowrap;
+    gap: 24px;
+    overflow-x: auto;
+    align-items: center;
+    scrollbar-width: none;
+  }
+  body:has(#driveView[hidden]) .primary-nav a { font: 600 14px var(--sans); color: #dce1ed; padding-block: 13px; }
+  .portfolio-view { padding-top: 126px; }
+  .portfolio-hero-grid { gap: 4%; grid-template-columns: 1.3fr 1fr; }
+  .current-row { gap: 10px; }
+  .experience-card { gap: 20px; }
+}
+@media (max-width: 760px) {
+  html:has(#driveView[hidden]) { scroll-padding-top: 114px; }
+  body:has(#driveView[hidden]) .primary-nav { top: 62px; }
+  .portfolio-view { padding-top: 108px; }
+  .portfolio-hero-grid, .experience-card, .project-grid { grid-template-columns: 1fr; }
+  .portfolio-hero-grid { gap: 28px; }
+  .portfolio-intro h1 { font-size: clamp(38px, 11.8vw, 66px); }
+  .portfolio-view .social-links { gap: 6px; }
+  .portfolio-view .social-links > * { padding-inline: 10px; font-size: 13px; }
+  .current-work { padding: 0; border-left: 0; }
+  .current-row { padding: 11px 0; }
+  .current-row strong + span { font-size: 13px; }
+  .projects-section .section-heading { display: grid; grid-template-columns: 1fr; gap: 17px; margin-bottom: 12px; }
+  .project-search { width: 100%; }
+  #projectFilters { width: 100%; gap: 5px; }
+  #projectFilters button { font-size: 13px; padding: 0 10px; min-height: 42px; }
+  .project-tools { gap: 12px; margin-bottom: 12px; }
+  .project-art { height: 145px; }
+  .experience-meta { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .experience-card { gap: 10px; }
+  .portfolio-section .section-count { display: none; }
+}
+.short-role-label, #compactFilter { display: none; }
+@media (max-width: 560px) {
+  body:has(#driveView[hidden]) .primary-nav {
+    padding-inline: 4vw;
+    justify-content: space-between;
+    gap: 0;
+  }
+  body:has(#driveView[hidden]) .primary-nav a { font-size: clamp(12px, 3.4vw, 14px); }
+  body:has(#driveView[hidden]) .primary-nav a[href="#about"], .full-role-label, #projectFilters { display: none; }
+  .short-role-label { display: inline; }
+  #compactFilter {
+    display: block;
+    padding: 0 12px;
+    color-scheme: dark;
+    height: 44px;
+    border: 1px solid #ffffff38;
+    border-radius: 8px;
+    font: 600 16px var(--sans);
+    color: #f6f7fb;
+    background: #191e2a;
+  }
+  .portfolio-view .social-links > * { padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-art :is(svg, img) { transition: none; }
+}
+
+@media print {
+  @page { margin: 13mm; }
+  body:has(#driveView[hidden]) :is(header.topbar, .skip-link, dialog, #portfolioView > :not(#printSummary)) { display: none !important; }
+  body:has(#driveView[hidden]), #portfolioView { background: white; color: #171b24; padding: 0; min-height: 0; }
+  #printSummary { display: block; font: 10pt/1.27 Arial, sans-serif; }
+  #printSummary h1 { margin: 0; font: bold 24pt/1.2 Arial, sans-serif; letter-spacing: -.04em; }
+  #printSummary h2 { margin: 10pt 0 5pt; border-bottom: 1px solid #888; font-size: 12pt; }
+  #printSummary p { margin: 2pt 0 5pt; }
+  #printSummary a { color: #164872; font-weight: bold; }
+  .paper-title { display: flex; justify-content: space-between; gap: 5pt; margin-top: 4pt; }
+  .paper-title span { white-space: nowrap; font-size: 9pt; }
+  .paper-role { font-style: italic; }
+}
