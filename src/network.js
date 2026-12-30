@@ -5,6 +5,8 @@ export const lake = { x: 2020, y: 3440, rx: 670, ry: 490 };
 export const stadium = { x: 8130, y: 1610, w: 860, d: 610, h: 250 };
 export const fountain = { x: 4100, y: 1550, radius: 55 };
 export const start = { x: 4600, y: 3300 };
+// Westbound on Experience Highway, lined up with the Maxel Lab parking bay.
+export const tourStart = { x: 8250, y: 2604, heading: Math.PI };
 export const junctions = [
   [460, 330],
   [460, 94],

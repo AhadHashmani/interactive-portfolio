@@ -11,6 +11,7 @@ import {
   inLake,
   positionStop,
   start,
+  tourStart,
   pit,
   hitsPitWall,
   onPitPad,
@@ -64,6 +65,36 @@ test("route planner follows road junctions, recovers from missed turns and reach
     expect(hitsPitWall(x, pit.y, 22)).toBeFalsy();
 });
 
+test("westbound opening leg gives the correct parking side and flows into the garage", () => {
+  const lab = bay("maxel-lab");
+  const work = bay("togetherwork");
+  expect(navigate(tourStart, lab).instruction).toBe("Park on the left");
+  expect(navigate({ ...lab, heading: lab.heading + Math.PI }, work).instruction).toBe(
+    "Park on the right",
+  );
+  const toGrid = navigate({ ...work, heading: work.heading + Math.PI }, bay("grid-f1-racing"));
+  expect(toGrid.instruction).not.toMatch(/U-turn/);
+  expect(toGrid.path.some((p) => p.lane?.id === "pit")).toBe(true);
+});
+
+async function visitCurrentRoles(page) {
+  for (const [id, title] of [
+    ["maxel-lab", "Maxel Lab · UPenn"],
+    ["togetherwork", "Togetherwork"],
+  ]) {
+    await expect(page.locator("#checkpointName")).toHaveText(title);
+    await expect(page.locator("#checkpointDirection")).not.toContainText("U-turn");
+    await page.click("#quickJump", { timeout: 20000 });
+    await page.click("#promptOpen");
+    await expect(page).toHaveURL(new RegExp("#experience/" + id + "$"));
+    await page.click("#tourNext");
+    await expect(page.locator("dialog")).toBeHidden();
+  }
+  await expect(page.locator("#checkpointName")).toContainText("GRID");
+  await expect(page.locator("#checkpointDirection")).not.toContainText("U-turn");
+  await expect(page.locator("#boostValue")).toHaveText("LOCKED");
+}
+
 async function enterPit(page) {
   await page.click("#quickJump");
   await expect(page.locator("#interactionPrompt")).toBeHidden();
@@ -92,7 +123,7 @@ test("all project stops resolve and public links use HTTPS", () => {
 });
 
 test("tour loads 3D and effects, parks, opens GRID, and resumes", async ({ page }) => {
-  test.setTimeout(60000);
+  test.setTimeout(90000);
   const assets = [];
   const shaderErrors = [];
   page.on("console", (msg) => {
@@ -123,6 +154,7 @@ test("tour loads 3D and effects, parks, opens GRID, and resumes", async ({ page 
   await page.keyboard.press("r");
   await page.keyboard.press("v");
   await expect(page.locator("#driveView")).toHaveAttribute("data-camera", "close");
+  await visitCurrentRoles(page);
   await enterPit(page);
   await expect(page.locator("#garageStage")).toBeVisible();
   await page.click("#skipGarage");
@@ -170,13 +202,13 @@ test("Canvas fallback can finish the full route without WebGL", async ({ page })
   await page.click("#startHighlights");
   await expect(page.locator(".mini-stop")).toHaveCount(10);
   const tour = [
+    "maxel-lab",
+    "togetherwork",
     "grid-f1-racing",
     "tx-flood",
     "roboticsops",
     "scorecastml",
     "education",
-    "togetherwork",
-    "maxel-lab",
     "fifa",
     "foodscope",
     "axiom",
@@ -192,9 +224,9 @@ test("Canvas fallback can finish the full route without WebGL", async ({ page })
     if (id === "education") {
       await expect(page.locator("#dialogTitle")).toHaveText("UT Austin");
       await expect(page.locator(".study-card").first()).toContainText("M.S. Data Science");
-      await expect(page.locator("#tourNext")).toContainText("Togetherwork");
+      await expect(page.locator("#tourNext")).toContainText("FIFA");
     } else {
-      const category = index < 4 ? "project" : "experience";
+      const category = exhibits.find((entry) => entry.id === id).type;
       await expect(page).toHaveURL(new RegExp("#" + category + "/" + id + "$"));
     }
     if (id === "roboticsops") {
@@ -204,7 +236,11 @@ test("Canvas fallback can finish the full route without WebGL", async ({ page })
     await expect(page.locator("#dialogKicker")).toContainText(
       String(index + 1).padStart(2, "0") + " / 10",
     );
-    await page.click(index === 0 ? "#dialogClose" : "#tourNext");
+    if (id === "axiom") {
+      await expect(page.locator("#tourNext")).toContainText("Finish tour");
+      await expect(page.locator("#dialogContent a")).toHaveCount(2);
+    }
+    await page.click(id === "grid-f1-racing" ? "#dialogClose" : "#tourNext");
     await expect(page.locator("dialog")).toBeHidden();
   }
   await expect(page.locator("#checkpointName")).toHaveText("Highlights complete");
@@ -240,7 +276,7 @@ test("touch layout, reduced motion and direct project access", async ({ browser 
   await page.tap("#startHighlights");
   await expect(page.locator("#touchControls")).toBeVisible();
   await expect(page.locator('[data-control="boost"]')).toBeDisabled();
-  // The first input after starting a drive can overlap software WebGL shader compilation.
+  await visitCurrentRoles(page);
   await page.tap("#quickJump", { timeout: 20000 });
   const pedal = await page.locator('[data-control="accelerate"]').boundingBox();
   await page.mouse.move(pedal.x + pedal.width / 2, pedal.y + pedal.height / 2);

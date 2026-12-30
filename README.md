@@ -28,9 +28,11 @@ Playwright builds into a temporary directory, starts a loopback server on port 8
 
 ## Explore
 
-**Start tour** points the car toward GRID. Hold **W** to drive the 105 metres through the checkered entrance, or choose **Jump to entrance** and drive the final 28 metres. The pit box stops the car and opens the GRID showcase with a video, four screenshots, the [playable app](https://ahadhashmani.github.io/grid-f1-racing/) and the [source](https://github.com/AhadHashmani/grid-f1-racing).
+**Start tour** begins on Experience Highway, 55 metres east of Maxel Lab at Penn. Drive straight and brake at the bay, or choose **Jump to stop**. Explore AI research at Maxel Lab and product analytics at Togetherwork before heading west to GRID.
 
-Close the project to watch the crew fit the booster. Drive out the far end and follow the mint chevrons to the right turn onto Lake Shore Drive. Park by the pier to explore TxFlood, then continue to RoboticsOps and ScorecastML. The fifth stop is University Lane at UT Austin. From campus the tour visits Togetherwork, Maxel Lab, FIFA World Cup 26, FoodScope AI and Axiom Finance. Each panel shows the next destination. Close it to drive there or use **Jump to stop**.
+At GRID, drive through the checkered entrance or choose **Jump to entrance** and drive the final 28 metres. The pit box opens the GRID showcase with a video, four screenshots, the [playable app](https://ahadhashmani.github.io/grid-f1-racing/) and the [source](https://github.com/AhadHashmani/grid-f1-racing).
+
+Close the project to watch the crew fit the booster. Drive out the far end and follow the mint chevrons onto Lake Shore Drive. Visit TxFlood, RoboticsOps and ScorecastML, then UT Austin on University Lane. The final stops are FIFA World Cup 26, FoodScope AI and Axiom Finance. The last panel includes LinkedIn and GitHub links.
 
 **Map** lists 17 stops on seven roads covering 4.3 km. Choose **Set route** and select a pin for turn-by-turn guidance from the current location. The route updates if you miss a turn. **Fast travel** takes you to a parking space, or to the entrance at GRID. **Free drive** starts facing Experience Highway.
 
@@ -43,7 +45,7 @@ Close the project to watch the crew fit the booster. Drive out the far end and f
 | Space and steering | Drift |
 | V | Cycle chase, close and wide cameras |
 | E or Enter | Open a nearby stop |
-| R | Reset to the plaza |
+| R | Restart the current tour leg, or reset to the plaza in free drive |
 | Escape | Close details |
 
 On touchscreens, hold **B** to boost. Boost recharges when released and stays unlocked until reload. Opening GRID from the archive leaves boost locked. Reduced motion and the Canvas fallback skip the installation animation. The upgrade is still granted only after closing the project in the pit lane. Select the AH mark to return to the launch screen. Select **Audio** to enable driving sounds. Checkpoint and sticker progress stay in the current browser.

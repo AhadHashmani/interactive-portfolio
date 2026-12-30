@@ -104,5 +104,10 @@ export function navigate(car,target) {
     if(Math.abs(change)<.34)return result("↑","Stay on "+name,p.at);
     return result(change>0?"↱":"↰",(change>0?"Right · ":"Left · ")+name,p.at);
   }
-  return result("P","Park "+(target.parkingSide>0?"on the right":"on the left"),total);
+  // The network stores each bay relative to the direction the road was drawn.
+  // Reverse the instruction when approaching from the other end of the street.
+  const approach = path.at(-2) ?? car;
+  const reversed = Math.cos(heading(approach, end) - target.heading) < 0;
+  const onRight = (target.parkingSide > 0) !== reversed;
+  return result("P", onRight ? "Park on the right" : "Park on the left", total);
 }

@@ -18,7 +18,7 @@ import {
 } from "./content.js";
 
 import {
-  world, start, roads as ROAD_SEGMENTS, lanes, junctions as ROAD_INTERSECTIONS,
+  world, start, tourStart, roads as ROAD_SEGMENTS, lanes, junctions as ROAD_INTERSECTIONS,
   buildings as BUILDINGS, stadium as STADIUM, fountain as FOUNTAIN,
   positionStop, parking, reserved, inLake, pit, onPitPad, hitsPitWall, offset,
 } from "./network.js";
@@ -64,7 +64,11 @@ const CAMERA_PRESETS = {
 
 const CHECKPOINT_ORDER = ["experience", "education", "projects", "skills", "contact"];
 const FEATURED_PROJECTS = ["grid-f1-racing", "tx-flood", "roboticsops", "scorecastml"];
-const HIGHLIGHT_ORDER = [...FEATURED_PROJECTS, "education", "togetherwork", "maxel-lab", "fifa", "foodscope", "axiom"];
+const HIGHLIGHT_ORDER = [
+  "maxel-lab", "togetherwork",
+  ...FEATURED_PROJECTS,
+  "education", "fifa", "foodscope", "axiom",
+];
 const CHECKPOINT_STORAGE_KEY = "portfolio-drive-checkpoints-v1";
 const STICKER_STORAGE_KEY = "portfolio-drive-stickers-v1";
 
@@ -296,7 +300,10 @@ const SCENE_EXHIBITS = exhibits.map(exhibit => ({exhibit,position:exhibitWorldPo
 const SCENE_DESTINATIONS = exhibits.map(exhibit=>({...exhibit,...exhibitWorldPoint(exhibit),targetType:"exhibit"}));
 const SCENE_HIGHLIGHTS = HIGHLIGHT_ORDER.map((id) => {
   const stop = exhibits.find(p => p.id === id) ?? districts.find(p => p.id === id);
-  return { ...parking(stop), contentId: stop.contentId ?? id, targetType: "highlight" };
+  // Keep the original heading for storefronts and the parking camera.
+  const westbound = id === "maxel-lab" || id === "togetherwork";
+  const driveHeading = stop.heading + (westbound ? Math.PI : 0);
+  return { ...parking(stop), driveHeading, contentId: stop.contentId ?? id, targetType: "highlight" };
 });
 const SCENE_CHECKPOINTS = districts.map(district=>({...parking(district),targetType:"checkpoint"}));
 const FREE_STOPS = [
@@ -469,6 +476,12 @@ function openDialog(contentId, title, render, route = contentId) {
   }
   dialogContent.replaceChildren();
   render(dialogContent);
+  if (touring && !getNextCheckpoint()) {
+    appendDialogActions(dialogContent, [
+      { kind: "link", href: profile.linkedin, label: "Connect on LinkedIn" },
+      { kind: "link", href: profile.github, label: "Explore GitHub" },
+    ]);
+  }
   decorateStop(dialog, dialogContent, stopId);
   dialogContent.scrollTop = 0;
   if (!dialog.open) dialog.showModal();
@@ -787,7 +800,7 @@ function openSection(sectionId, route = sectionId) {
         ["Checkpoints", "Collect a career sticker; role billboards have their own rewards"],
         ["Stadium", "Follow Experience Highway to the FIFA World Cup destination at NRG Stadium"],
         ["Route panel", "Follow the arrow to the next career checkpoint"],
-        ["R", "Reset car to Welcome Plaza"],
+        ["R", "Restart this tour leg or return to Welcome Plaza in free drive"],
         ["Escape", "Close this panel"],
       ];
       rows.forEach(([keys, action]) => {
@@ -911,11 +924,19 @@ function resumeCheckpointRoute() {
 }
 
 function resetCar() {
+  const touring = game.routeMode === "highlights";
+  const previous = touring ? SCENE_HIGHLIGHTS[game.highlightIndex - 1] : null;
+  const origin = previous ?? (touring ? tourStart : start);
+  placeCar(origin);
+  announce(`Car reset to ${previous?.title ?? (touring ? "Experience Highway" : "Welcome Plaza")}`);
+}
+
+function placeCar(origin) {
   game.completedStop = null;
-  game.car.x = start.x;
-  game.car.y = start.y;
-  game.car.heading = game.routeMode === "highlights" ? Math.PI : 0;
-  if (game.routeMode === "route") game.car.heading = Math.atan2(game.destination.y-start.y,game.destination.x-start.x);
+  game.car.x = origin.x;
+  game.car.y = origin.y;
+  game.car.heading = origin.driveHeading ?? origin.heading ?? 0;
+  if (game.routeMode === "route") game.car.heading = Math.atan2(game.destination.y - origin.y, game.destination.x - origin.x);
   game.car.speed = 0;
   game.car.steering = 0;
   game.car.visualSteer = 0;
@@ -939,7 +960,8 @@ function resetCar() {
   if (game.driving) {
     driveView.focus({ preventScroll: true });
     updateInteraction();
-    announce("Car reset to Welcome Plaza");
+    updateCheckpointNavigation();
+    updateMiniMap();
   }
 }
 
@@ -1299,8 +1321,10 @@ function updateCheckpointNavigation() {
   const fill = document.querySelector("#checkpointProgressFill");
   const routeIndex = isHighlights ? game.highlightIndex : game.checkpointIndex;
   const routeLength = isHighlights ? HIGHLIGHT_ORDER.length : CHECKPOINT_ORDER.length;
+  const section = checkpoint?.type === "experience" ? "EXPERIENCE" :
+    checkpoint?.type === "project" ? "PROJECT" : checkpoint ? "EDUCATION" : "TOUR";
   progress.textContent = isHighlights
-    ? `${String(Math.min(routeIndex + 1, routeLength)).padStart(2, "0")} / ${String(routeLength).padStart(2, "0")} HIGHLIGHTS`
+    ? `${String(Math.min(routeIndex + 1, routeLength)).padStart(2, "0")} / ${String(routeLength).padStart(2, "0")} ${section}`
     : `${String(Math.min(routeIndex + 1, routeLength)).padStart(2, "0")} / ${String(routeLength).padStart(2, "0")} CHECKPOINTS`;
   fill.style.width = `${(routeIndex / routeLength) * 100}%`;
   if (!checkpoint) {
@@ -4336,14 +4360,7 @@ function handleRoute() {
 }
 
 function parkAt(stop) {
-  resetCar();
-  game.car.x = game.camera.x = game.previousCamera.x = stop.id === "grid-f1-racing" ? pit.apron : stop.x;
-  game.car.y = game.camera.y = game.previousCamera.y = stop.y;
-  game.car.heading = game.camera.heading = game.previousCamera.heading = stop.heading;
-  updateInteraction();
-  updateCheckpointNavigation();
-  updateMiniMap();
-  driveView.focus({preventScroll:true});
+  placeCar(stop.id === "grid-f1-racing" ? { ...stop, x: pit.apron } : stop);
   render();
 }
 
